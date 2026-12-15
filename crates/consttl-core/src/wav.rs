@@ -18,6 +18,70 @@ pub enum WavError {
     InvalidFormat(u32, u16),
     #[error("failed to write WAV file: {0}")]
     Io(#[from] std::io::Error),
+    #[error("invalid WAV file: {0}")]
+    InvalidWav(String),
+}
+
+#[derive(Debug, Clone)]
+pub struct ParsedWav {
+    pub sample_rate: u32,
+    pub channels: u16,
+    pub pcm16_le: Vec<u8>,
+}
+
+/// Parse an uncompressed PCM16 LE WAV buffer and return sample rate, channels, and raw PCM data.
+pub fn parse_pcm16_wav(bytes: &[u8]) -> Result<ParsedWav, WavError> {
+    if bytes.len() < 44 || &bytes[0..4] != b"RIFF" || &bytes[8..12] != b"WAVE" {
+        return Err(WavError::InvalidWav("missing RIFF/WAVE header".into()));
+    }
+    let mut offset = 12usize;
+    let mut sample_rate = None;
+    let mut channels = None;
+    let mut bits_per_sample = None;
+    let mut audio_format = None;
+    let mut pcm_data: Option<Vec<u8>> = None;
+
+    while offset + 8 <= bytes.len() {
+        let id = &bytes[offset..offset + 4];
+        let size = u32::from_le_bytes(
+            bytes[offset + 4..offset + 8]
+                .try_into()
+                .map_err(|_| WavError::InvalidWav("truncated chunk size".into()))?,
+        ) as usize;
+        offset += 8;
+        if offset + size > bytes.len() {
+            return Err(WavError::InvalidWav("chunk exceeds file size".into()));
+        }
+        if id == b"fmt " && size >= 16 {
+            audio_format = Some(u16::from_le_bytes([bytes[offset], bytes[offset + 1]]));
+            channels = Some(u16::from_le_bytes([bytes[offset + 2], bytes[offset + 3]]));
+            sample_rate = Some(u32::from_le_bytes([
+                bytes[offset + 4],
+                bytes[offset + 5],
+                bytes[offset + 6],
+                bytes[offset + 7],
+            ]));
+            bits_per_sample = Some(u16::from_le_bytes([bytes[offset + 14], bytes[offset + 15]]));
+        } else if id == b"data" {
+            pcm_data = Some(bytes[offset..offset + size].to_vec());
+        }
+        offset += size + (size % 2);
+    }
+
+    if audio_format != Some(1) || bits_per_sample != Some(16) {
+        return Err(WavError::InvalidWav(
+            "only uncompressed 16-bit PCM WAV is supported".into(),
+        ));
+    }
+    let pcm16_le = pcm_data.ok_or_else(|| WavError::InvalidWav("missing data chunk".into()))?;
+    if !pcm16_le.len().is_multiple_of(2) {
+        return Err(WavError::OddByteLength(pcm16_le.len()));
+    }
+    Ok(ParsedWav {
+        sample_rate: sample_rate.unwrap_or(16_000),
+        channels: channels.unwrap_or(1),
+        pcm16_le,
+    })
 }
 
 /// Wrap raw signed 16-bit little-endian PCM bytes in a standard RIFF/WAVE header.

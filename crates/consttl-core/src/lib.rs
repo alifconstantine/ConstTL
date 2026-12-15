@@ -23,4 +23,7 @@ pub use storage::{
     HistoryError, HistorySearchHit, HistorySessionDetail, HistorySessionSummary, HistoryStore,
     NewSessionInput, TranscriptSegment,
 };
-pub use wav::{encode_pcm16_wav, write_pcm16_wav_file, WavError, MAX_AUDIO_ARCHIVE_BYTES};
+pub use wav::{
+    encode_pcm16_wav, parse_pcm16_wav, write_pcm16_wav_file, ParsedWav, WavError,
+    MAX_AUDIO_ARCHIVE_BYTES,
+};

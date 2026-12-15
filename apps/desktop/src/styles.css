@@ -596,3 +596,38 @@
   text-align: center;
   color: var(--text-secondary);
 }
+
+.caption-draft {
+  opacity: 0.72;
+}
+
+.target-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.danger-btn {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 9px;
+  background: var(--status-live);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error-banner {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background: rgba(239, 68, 68, 0.12);
+  color: var(--status-live);
+  font-size: 13px;
+}

@@ -129,6 +129,39 @@ export interface HistorySearchHit {
   translationText: string;
 }
 
+export type SessionState =
+  | "idle"
+  | "connecting"
+  | "running"
+  | "draining"
+  | "finished"
+  | "error";
+
+export interface StartLiveSessionInput {
+  providerId: string;
+  mode: TranslationMode;
+  sourceLanguage: string;
+  targetLanguages: string[];
+  enableTts: boolean;
+  sessionTitle?: string | null;
+}
+
+export type CoreEvent =
+  | { type: "source_update"; segmentId: string; text: string; startMs?: number; endMs?: number }
+  | { type: "source_done"; segmentId: string; text: string; startMs?: number; endMs?: number }
+  | { type: "translation_update"; segmentId: string; targetLanguage: string; text: string }
+  | { type: "translation_done"; segmentId: string; targetLanguage: string; text: string }
+  | { type: "audio_config"; targetLanguage: string; sampleRate: number; channels: number }
+  | {
+      type: "audio_chunk";
+      segmentId: string;
+      targetLanguage: string;
+      pcmBase64: string;
+      durationMs: number;
+    }
+  | { type: "state"; state: SessionState }
+  | { type: "error"; code: string; message: string };
+
 export interface ExportResult {
   filename: string;
   mimeType: string;

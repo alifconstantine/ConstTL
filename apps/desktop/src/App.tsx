@@ -1,13 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type {
+  CoreEvent,
   ProviderDescriptor,
+  SessionState,
   TranslationMode,
   WorkspaceBootstrap,
 } from "@consttl/ui/types";
-import { getWorkspaceBootstrap } from "./api";
+import {
+  cancelLiveSession,
+  getWorkspaceBootstrap,
+  startLiveSession,
+  stopLiveSession,
+  streamLiveWav,
+  subscribeCoreEvents,
+} from "./api";
 import { HistoryView } from "./components/HistoryView";
 import { ProviderLogo } from "./components/ProviderLogo";
 import { SettingsView } from "./components/SettingsView";
+import { PcmStreamPlayer } from "./lib/pcmPlayer";
 
 type AppTab = "live" | "history" | "settings";
 
@@ -19,6 +29,16 @@ const CAPTURE_MODES: { id: TranslationMode; label: string }[] = [
 ];
 
 const TTS_RATES = [0.75, 1.0, 1.25, 1.5];
+
+function arrayBufferToBase64(buf: ArrayBuffer): string {
+  const bytes = new Uint8Array(buf);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
 
 export function App() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -32,9 +52,46 @@ export function App() {
   const [muted, setMuted] = useState(false);
   const [ttsRate, setTtsRate] = useState<number>(1.0);
 
+  // Live session streaming state
+  const [sessionState, setSessionState] = useState<SessionState>("idle");
+  const [sourceCommitted, setSourceCommitted] = useState<string[]>([]);
+  const [sourceDraft, setSourceDraft] = useState<string>("");
+  const [translationsCommitted, setTranslationsCommitted] = useState<Record<string, string[]>>({});
+  const [translationsDraft, setTranslationsDraft] = useState<Record<string, string>>({});
+  const [audioChunksCount, setAudioChunksCount] = useState<number>(0);
+  const [liveError, setLiveError] = useState<string | null>(null);
+
+  const playerRef = useRef<PcmStreamPlayer | null>(null);
+  const wavInputRef = useRef<HTMLInputElement | null>(null);
+
+  if (!playerRef.current) {
+    playerRef.current = new PcmStreamPlayer();
+  }
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
+
+  useEffect(() => {
+    playerRef.current?.setMuted(muted);
+  }, [muted]);
+
+  useEffect(() => {
+    playerRef.current?.setPlaybackRate(ttsRate);
+  }, [ttsRate]);
+
+  // Luna-style keyboard shortcut: M toggles audio mute outside input fields
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setMuted((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     void getWorkspaceBootstrap().then((data) => {
@@ -43,6 +100,116 @@ export function App() {
       if (firstReady) setSelectedProviderId(firstReady.id);
     });
   }, []);
+
+  useEffect(() => {
+    let cleanup = () => {};
+    void subscribeCoreEvents((ev: CoreEvent) => {
+      switch (ev.type) {
+        case "state":
+          setSessionState(ev.state);
+          break;
+        case "source_update":
+          setSourceDraft(ev.text);
+          break;
+        case "source_done":
+          setSourceCommitted((prev) => [...prev, ev.text]);
+          setSourceDraft("");
+          break;
+        case "translation_update":
+          setTranslationsDraft((prev) => ({ ...prev, [ev.targetLanguage]: ev.text }));
+          break;
+        case "translation_done":
+          setTranslationsCommitted((prev) => ({
+            ...prev,
+            [ev.targetLanguage]: [...(prev[ev.targetLanguage] ?? []), ev.text],
+          }));
+          setTranslationsDraft((prev) => ({ ...prev, [ev.targetLanguage]: "" }));
+          break;
+        case "audio_config":
+          playerRef.current?.setSampleRate(ev.sampleRate);
+          break;
+        case "audio_chunk":
+          setAudioChunksCount((c) => c + 1);
+          playerRef.current?.enqueueBase64Pcm16(ev.pcmBase64);
+          break;
+        case "error":
+          setLiveError(`${ev.code}: ${ev.message}`);
+          break;
+      }
+    }).then((unlisten) => {
+      cleanup = unlisten;
+    });
+    return () => cleanup();
+  }, []);
+
+  function resetLiveTranscript() {
+    setSourceCommitted([]);
+    setSourceDraft("");
+    setTranslationsCommitted({});
+    setTranslationsDraft({});
+    setAudioChunksCount(0);
+    setLiveError(null);
+    playerRef.current?.reset();
+  }
+
+  async function handleStartSession() {
+    resetLiveTranscript();
+    setSessionState("connecting");
+    try {
+      await startLiveSession({
+        providerId: selectedProviderId,
+        mode,
+        sourceLanguage: sourceLang,
+        targetLanguages: targetLangs,
+        enableTts: !muted,
+      });
+    } catch (err) {
+      setSessionState("error");
+      setLiveError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function handleStopSession() {
+    setSessionState("draining");
+    try {
+      await stopLiveSession();
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : String(err));
+      setSessionState("error");
+    }
+  }
+
+  async function handleCancelSession() {
+    await cancelLiveSession();
+    playerRef.current?.reset();
+    setSessionState("idle");
+  }
+
+  async function handleWavFileSelected(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    resetLiveTranscript();
+    setSessionState("connecting");
+    try {
+      const buf = await file.arrayBuffer();
+      const wavBase64 = arrayBufferToBase64(buf);
+      await startLiveSession({
+        providerId: selectedProviderId,
+        mode,
+        sourceLanguage: sourceLang,
+        targetLanguages: targetLangs,
+        enableTts: !muted,
+        sessionTitle: file.name.replace(/\.wav$/i, ""),
+      });
+      await streamLiveWav(wavBase64, true);
+      await stopLiveSession();
+    } catch (err) {
+      setLiveError(err instanceof Error ? err.message : String(err));
+      setSessionState("error");
+      await cancelLiveSession();
+    }
+  }
 
   function handleProviderUpdated(updated: ProviderDescriptor) {
     setBootstrap((prev) => {
@@ -76,6 +243,10 @@ export function App() {
   const byokProviders = bootstrap.providers.filter((p) => p.engine === "byok");
   const activeProvider =
     byokProviders.find((p) => p.id === selectedProviderId) ?? byokProviders[0];
+  const isBusy =
+    sessionState === "connecting" ||
+    sessionState === "running" ||
+    sessionState === "draining";
 
   return (
     <div className="luna-shell">
@@ -86,6 +257,11 @@ export function App() {
             <span className="brand-dot" />
             <span className="brand-title">{bootstrap.appName}</span>
             <span className="pill pill-accent">Desktop</span>
+            {sessionState !== "idle" && (
+              <span className={`pill ${sessionState === "running" ? "pill-ready" : ""}`}>
+                {sessionState.toUpperCase()}
+              </span>
+            )}
           </div>
           <span className="header-subtitle">
             Local-first real-time simultaneous interpreting &amp; screen translation
@@ -148,6 +324,7 @@ export function App() {
                       <button
                         key={p.id}
                         type="button"
+                        disabled={isBusy}
                         className={`provider-chip ${selectedProviderId === p.id ? "selected" : ""}`}
                         onClick={() => setSelectedProviderId(p.id)}
                       >
@@ -166,6 +343,7 @@ export function App() {
                       <button
                         key={m.id}
                         type="button"
+                        disabled={isBusy}
                         className={`seg-btn ${mode === m.id ? "active" : ""}`}
                         onClick={() => setMode(m.id)}
                       >
@@ -179,7 +357,11 @@ export function App() {
               <div className="control-row">
                 <label className="inline-select">
                   <span className="field-label">Source</span>
-                  <select value={sourceLang} onChange={(e) => setSourceLang(e.target.value)}>
+                  <select
+                    value={sourceLang}
+                    disabled={isBusy}
+                    onChange={(e) => setSourceLang(e.target.value)}
+                  >
                     <option value="auto">Auto Detect (Auto-LID)</option>
                     {bootstrap.languages.map((l) => (
                       <option key={l.code} value={l.code}>
@@ -196,6 +378,7 @@ export function App() {
                       <button
                         key={l.code}
                         type="button"
+                        disabled={isBusy}
                         className={`lang-chip ${targetLangs.includes(l.code) ? "selected" : ""}`}
                         onClick={() => toggleTargetLang(l.code)}
                       >
@@ -207,47 +390,137 @@ export function App() {
               </div>
             </section>
 
+            {liveError && <div className="error-banner">{liveError}</div>}
+
             {/* Luna Transcript Card (ORIGINAL / Divider / TRANSLATION) */}
             <section className="luna-card transcript-card">
               <div className="caption-block">
-                <span className="caption-label">ORIGINAL</span>
+                <div className="row-between">
+                  <span className="caption-label">ORIGINAL</span>
+                  {audioChunksCount > 0 && (
+                    <span className="meta-line">
+                      TTS chunks: {audioChunksCount}
+                      {muted ? " (muted)" : ""}
+                    </span>
+                  )}
+                </div>
                 <p className="caption-source">
-                  {activeProvider?.configured
-                    ? `Ready to capture ${mode.replace("_", " ")} audio with ${activeProvider.displayName}. Realtime streaming adapters activate in Sub-Slice 1B.`
-                    : `Configure your ${activeProvider?.displayName ?? "provider"} API key in Providers & Settings to start live simultaneous interpreting.`}
+                  {sourceCommitted.length === 0 && !sourceDraft ? (
+                    activeProvider?.configured ? (
+                      `Ready with ${activeProvider.displayName}. Start a session or stream a 16 kHz PCM16 WAV file.`
+                    ) : (
+                      `Configure your ${activeProvider?.displayName ?? "provider"} API key in Providers & Settings to start live simultaneous interpreting.`
+                    )
+                  ) : (
+                    <>
+                      {sourceCommitted.join(" ")}
+                      {sourceDraft && (
+                        <span className="caption-draft">
+                          {sourceCommitted.length > 0 ? " " : ""}
+                          {sourceDraft}
+                        </span>
+                      )}
+                    </>
+                  )}
                 </p>
               </div>
 
               <hr className="caption-divider" />
 
-              <div className="caption-block">
-                <span className="caption-label accent">
-                  TRANSLATION ({targetLangs.map((t) => t.toUpperCase()).join(" · ")})
-                </span>
-                <p className="caption-translation muted">
-                  Live translated captions and translated speech audio will appear here.
-                </p>
+              <div className="target-columns">
+                {targetLangs.map((lang) => {
+                  const committed = translationsCommitted[lang] ?? [];
+                  const draft = translationsDraft[lang] ?? "";
+                  return (
+                    <div key={lang} className="caption-block">
+                      <span className="caption-label accent">
+                        TRANSLATION ({lang.toUpperCase()})
+                      </span>
+                      <p
+                        className={`caption-translation ${
+                          committed.length === 0 && !draft ? "muted" : ""
+                        }`}
+                      >
+                        {committed.length === 0 && !draft ? (
+                          "Live translated captions and translated speech output will appear here."
+                        ) : (
+                          <>
+                            {committed.join(" ")}
+                            {draft && (
+                              <span className="caption-draft">
+                                {committed.length > 0 ? " " : ""}
+                                {draft}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 
             {/* Luna Action Footer */}
             <footer className="action-footer">
               <div className="row-center">
-                {activeProvider && !activeProvider.configured ? (
-                  <button
-                    type="button"
-                    className="primary-btn"
-                    onClick={() => {
-                      setSettingsFocusProvider(activeProvider.id);
-                      setTab("settings");
-                    }}
-                  >
-                    Configure {activeProvider.displayName} Key →
-                  </button>
+                {!isBusy ? (
+                  <>
+                    {activeProvider && !activeProvider.configured ? (
+                      <button
+                        type="button"
+                        className="primary-btn"
+                        onClick={() => {
+                          setSettingsFocusProvider(activeProvider.id);
+                          setTab("settings");
+                        }}
+                      >
+                        Configure {activeProvider.displayName} Key →
+                      </button>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="primary-btn"
+                          onClick={() => void handleStartSession()}
+                        >
+                          Start Live Session
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost-btn"
+                          onClick={() => wavInputRef.current?.click()}
+                        >
+                          Stream 16 kHz WAV File
+                        </button>
+                        <input
+                          ref={wavInputRef}
+                          type="file"
+                          accept=".wav,audio/wav"
+                          style={{ display: "none" }}
+                          onChange={(e) => void handleWavFileSelected(e)}
+                        />
+                      </>
+                    )}
+                  </>
                 ) : (
-                  <button type="button" className="primary-btn" disabled>
-                    Start Interpreting (Streaming lands in Sub-Slice 1B)
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      className="danger-btn"
+                      disabled={sessionState === "draining"}
+                      onClick={() => void handleStopSession()}
+                    >
+                      {sessionState === "draining" ? "Draining Final Words…" : "Stop Interpreting"}
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost-btn"
+                      onClick={() => void handleCancelSession()}
+                    >
+                      Cancel
+                    </button>
+                  </>
                 )}
               </div>
 

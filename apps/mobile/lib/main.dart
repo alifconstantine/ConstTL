@@ -353,7 +353,7 @@ class _LunaParityMobileShellState extends State<LunaParityMobileShell> {
                 : () => setState(() => _tabIndex = 2),
             child: Text(
               configured
-                  ? 'Start Microphone (Streaming lands in Sub-Slice 1B)'
+                  ? 'Start Microphone (Native Audio + FRB lands in Sub-Slice 1C)'
                   : 'Configure ${active.name} API Key',
             ),
           ),

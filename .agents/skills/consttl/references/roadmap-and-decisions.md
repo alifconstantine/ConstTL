@@ -7,7 +7,7 @@
 | Slice | Scope (Backend + UI Together) | Status |
 | :--- | :--- | :--- |
 | **Slice 0** | Cargo workspace (`consttl-core`, `consttl-providers`, `consttl-models`, `consttl-audio`, `consttl-ocr`, `consttl-server`, `consttl-ffi`) + Tauri v2 Desktop shell + Flutter Mobile shell (`liquid_glass_easy`) + theme & bridge setup (no Demo mode) | `Done (Scaffold Verified)` |
-| **Slice 1** | **Sub-Slice 1A Done** (OS Keychain, SQLite+FTS5, WAV, SRT/VTT/TXT export, 7 BYOK providers with `thesvg.org` logos, Luna-parity Desktop & Mobile UI) → Next: **1B** (Realtime adapters + Orchestrator) → **1C** (Mic/TTS + Face-to-Face + FRB) | `In Progress (1A Done)` |
+| **Slice 1** | **Sub-Slice 1A & 1B Done** (OS Keychain, SQLite+FTS5, WAV, SRT/VTT/TXT export, 7 BYOK providers + `thesvg.org` logos, Gemini Live + OpenAI/Grok/Custom Realtime + Deepgram/OpenRouter/ElevenLabs streaming adapters, Multi-Target `SessionOrchestrator` with `SegmentCap` & 1.2s flush, Tauri live events + Web Audio TTS player + WAV file streaming) → Next: **1C** (Native Mic `cpal` + Gapless Audio + Face-to-Face + Mobile `flutter_rust_bridge`) | `In Progress (1A+1B Done)` |
 | **Slice 2** | Background System Audio Capture + Floating Bilingual Subtitles (Win WASAPI, Mac ScreenCaptureKit, Linux PipeWire, Android Overlay, iOS PiP) | `Planned` |
 | **Slice 3** | Real-Time Screen / Subtitle OCR Replace (Region selector + frame diff + local OCR + opaque cover box) | `Planned` |
 | **Slice 4** | Local "Download & Play" Model Manager (Lite/Balanced/Pro packs, resumable download, SHA-256, HW detect) + Local Pipeline + Hybrid Mix & Match | `Planned` |

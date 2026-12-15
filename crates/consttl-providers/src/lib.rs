@@ -1,9 +1,29 @@
 //! Provider traits, BYOK 7-provider catalog (with thesvg.org brand icon slugs),
-//! custom provider configuration, Local & Hybrid descriptors.
+//! real-time streaming adapters (Gemini Live, OpenAI/Grok/Custom Realtime, Deepgram/OpenRouter/ElevenLabs),
+//! and multi-target `SessionOrchestrator`.
+
+pub mod gemini;
+pub mod openai_realtime;
+pub mod orchestrator;
+pub mod pipeline;
+pub mod trait_api;
+
+use std::sync::Arc;
 
 use consttl_core::{EngineMode, SessionConfig};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
+
+pub use gemini::GeminiLiveProvider;
+pub use openai_realtime::OpenAiRealtimeProvider;
+pub use orchestrator::{start_orchestrator, OrchestratorSessionHandle, StartOrchestratorArgs};
+pub use pipeline::{
+    synthesize_via_elevenlabs, translate_via_openai_chat, ChatTranslateRequest, DeepgramAsrProvider,
+};
+pub use trait_api::{
+    interpreter_instructions, redact_secret, strip_replacement_runes, ProviderRunConfig,
+    RealtimeProvider,
+};
 
 #[derive(Debug, Error)]
 pub enum ProviderError {
@@ -74,6 +94,38 @@ pub struct ProviderDescriptor {
     pub configured: bool,
     pub masked_key_preview: Option<String>,
     pub settings: ProviderUserSettings,
+}
+
+/// Resolve the live streaming `RealtimeProvider` implementation for a BYOK provider ID.
+pub fn resolve_realtime_provider(
+    provider_id: &str,
+    mt_pair: Option<(String, String, String)>,
+    tts_pair: Option<(String, String, String, String)>,
+) -> Result<Arc<dyn RealtimeProvider>, ProviderError> {
+    match provider_id {
+        "gemini" => Ok(Arc::new(GeminiLiveProvider)),
+        "openai" => Ok(Arc::new(OpenAiRealtimeProvider::new("openai"))),
+        "grok" => Ok(Arc::new(OpenAiRealtimeProvider::new("grok"))),
+        "custom" => Ok(Arc::new(OpenAiRealtimeProvider::new("custom"))),
+        "deepgram" => {
+            let mut dg = DeepgramAsrProvider::default();
+            if let Some((ep, key, model)) = mt_pair {
+                dg.mt_endpoint = Some(ep);
+                dg.mt_api_key = Some(key);
+                dg.mt_model = Some(model);
+            }
+            if let Some((ep, key, voice, model)) = tts_pair {
+                dg.tts_endpoint = Some(ep);
+                dg.tts_api_key = Some(key);
+                dg.tts_voice = Some(voice);
+                dg.tts_model = Some(model);
+            }
+            Ok(Arc::new(dg))
+        }
+        other => Err(ProviderError::NotConfigured(format!(
+            "{other} requires a realtime S2ST or ASR pipeline provider"
+        ))),
+    }
 }
 
 /// Returns the built-in catalog of supported providers:

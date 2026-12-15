@@ -1,10 +1,12 @@
 import type {
+  CoreEvent,
   ExportResult,
   HistorySearchHit,
   HistorySessionDetail,
   HistorySessionSummary,
   ProviderDescriptor,
   SaveProviderConfigInput,
+  StartLiveSessionInput,
   SubtitleFormat,
   SubtitleTrackMode,
   WorkspaceBootstrap,
@@ -259,4 +261,44 @@ export async function exportHistorySubtitles(
   track: SubtitleTrackMode
 ): Promise<ExportResult> {
   return tauriInvoke<ExportResult>("export_history_subtitles", { sessionId, format, track });
+}
+
+export async function startLiveSession(input: StartLiveSessionInput): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error("Live interpreting requires the native Tauri Desktop runtime (`pnpm desktop:tauri`).");
+  }
+  return tauriInvoke<string>("start_live_session", { input });
+}
+
+export async function pushLiveAudioChunk(pcmBase64: string): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await tauriInvoke<void>("push_live_audio_chunk", { pcmBase64 });
+}
+
+export async function streamLiveWav(wavBase64: string, realtimePace = true): Promise<void> {
+  if (!isTauriRuntime()) {
+    throw new Error("WAV live streaming requires the native Tauri Desktop runtime.");
+  }
+  await tauriInvoke<void>("stream_live_wav", { wavBase64, realtimePace });
+}
+
+export async function stopLiveSession(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await tauriInvoke<void>("stop_live_session");
+}
+
+export async function cancelLiveSession(): Promise<void> {
+  if (!isTauriRuntime()) return;
+  await tauriInvoke<void>("cancel_live_session");
+}
+
+export async function subscribeCoreEvents(
+  handler: (event: CoreEvent) => void
+): Promise<() => void> {
+  if (!isTauriRuntime()) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  const unlisten = await listen<CoreEvent>("consttl://event", (ev) => {
+    handler(ev.payload);
+  });
+  return unlisten;
 }

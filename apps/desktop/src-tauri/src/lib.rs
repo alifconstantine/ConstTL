@@ -1,11 +1,18 @@
+use base64::engine::general_purpose::STANDARD as BASE64;
+use base64::Engine;
 use consttl_core::{
-    HistorySearchHit, HistorySessionDetail, HistorySessionSummary, SubtitleFormat,
+    CoreEvent, HistorySearchHit, HistorySessionDetail, HistorySessionSummary, SubtitleFormat,
     SubtitleTrackMode,
 };
-use consttl_ffi::{AppRuntime, ExportResult, SaveProviderConfigInput, WorkspaceBootstrap};
+use consttl_ffi::{
+    AppRuntime, ExportResult, SaveProviderConfigInput, StartLiveSessionInput, WorkspaceBootstrap,
+};
 use consttl_models::HardwareProfile;
 use consttl_providers::ProviderDescriptor;
-use tauri::{Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tokio::sync::mpsc;
+
+const EVENT_CHANNEL: &str = "consttl://event";
 
 #[tauri::command]
 fn get_workspace_bootstrap(runtime: State<'_, AppRuntime>) -> Result<WorkspaceBootstrap, String> {
@@ -33,6 +40,66 @@ fn clear_provider_key(
 ) -> Result<ProviderDescriptor, String> {
     runtime
         .clear_provider_key(&provider_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn start_live_session(
+    app: AppHandle,
+    runtime: State<'_, AppRuntime>,
+    input: StartLiveSessionInput,
+) -> Result<String, String> {
+    let (tx, mut rx) = mpsc::channel::<CoreEvent>(256);
+    let session_id = runtime
+        .start_live_session(input, tx)
+        .await
+        .map_err(|e| e.to_string())?;
+
+    tauri::async_runtime::spawn(async move {
+        while let Some(ev) = rx.recv().await {
+            let _ = app.emit(EVENT_CHANNEL, &ev);
+        }
+    });
+
+    Ok(session_id)
+}
+
+#[tauri::command]
+async fn push_live_audio_chunk(
+    runtime: State<'_, AppRuntime>,
+    pcm_base64: String,
+) -> Result<(), String> {
+    runtime
+        .push_live_audio_base64(&pcm_base64)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn stream_live_wav(
+    runtime: State<'_, AppRuntime>,
+    wav_base64: String,
+    realtime_pace: Option<bool>,
+) -> Result<(), String> {
+    let bytes = BASE64
+        .decode(wav_base64.trim())
+        .map_err(|_| "invalid base64 WAV payload".to_string())?;
+    runtime
+        .stream_live_wav(&bytes, realtime_pace.unwrap_or(true))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn stop_live_session(runtime: State<'_, AppRuntime>) -> Result<(), String> {
+    runtime.stop_live_session().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn cancel_live_session(runtime: State<'_, AppRuntime>) -> Result<(), String> {
+    runtime
+        .cancel_live_session()
+        .await
         .map_err(|e| e.to_string())
 }
 
@@ -114,6 +181,11 @@ pub fn run() {
             get_workspace_bootstrap,
             save_provider_config,
             clear_provider_key,
+            start_live_session,
+            push_live_audio_chunk,
+            stream_live_wav,
+            stop_live_session,
+            cancel_live_session,
             list_history,
             search_history,
             get_history_detail,

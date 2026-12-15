@@ -16,7 +16,7 @@ This skill is the single source of truth for how `constTL` is structured, built,
 ## Project Identity & Core Specs
 
 - **Goal**: Local-first, zero-login simultaneous interpreting & real-time screen/subtitle translator across **Windows, macOS, Linux, iOS, Android**, and **Web**.
-- **Design System**: Read [`DESIGN.md`](../../../DESIGN.md) (`#070708` Dark / `#FFFFFF` Light / `#2F71E3` Accent Blue; Luna-parity UI first, `liquid_glass_easy` deferred to UI Polish phase; BYOK provider logos from `thesvg.org`).
+- **Design System**: Read [`DESIGN.md`](../../../DESIGN.md) — aligned with the **Const Design System (Const Harness)** (`#161616` Dark / `#f8f8f8` Light / `#0066ff` live signal accent; zero internal divider lines, zero drop shadows, pure `Inter` sans-serif, Radix `ScrollArea`, Lucide icons, official Const Platform brand mark + `thesvg.org` BYOK provider SVGs; Mobile `liquid_glass_easy` deferred to UI Polish phase).
 - **Rules**: Read [`AGENTS.md`](../../../AGENTS.md).
 
 ## Monorepo Layout (Target Structure)

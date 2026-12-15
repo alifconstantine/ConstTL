@@ -1,123 +1,104 @@
 # constTL — Design System & Visual Language (`DESIGN.md`)
 
-> **Aesthetic Direction**: *Precision Optical Clarity*. A calm, high-contrast studio instrument built for live speech and video reading — zero visual clutter, razor-sharp bilingual typography, tactile cobalt-blue focus cues, and fluid glass control surfaces that stay out of the way of captions.
+> **Aesthetic Direction**: Aligned with the **Const Design System (Const Harness)** — austere, dark-calibrated **Studio Monochrome**. Deep focus, zero visual clutter, zero internal divider lines, zero drop shadows on workspace panels, razor-sharp pure white (`#ffffff`) bilingual captions on `#161616` matte surfaces, and surgical Electric Blue (`#0066ff`) reserved strictly for live/executing signals.
 
 ---
 
-## 1. Color System
+## 1. Brand Identity & Logo
 
-### Brand Accent (Shared Across Modes)
-| Token | Hex | Usage |
-| :--- | :--- | :--- |
-| `--accent-primary` | `#2F71E3` | Primary CTA (Start Interpreting, active language pill, active tab, links, focus ring) |
-| `--accent-hover` | `#245EC7` | Desktop hover / pressed highlight (Light) |
-| `--accent-bright` | `#528BFF` | High-legibility text/icon accent on `#070708` dark surfaces |
-| `--accent-soft` | `rgba(47, 113, 227, 0.14)` | Selected pill fill, active speaker tint, subtle active badge |
-| `--accent-glow` | `rgba(47, 113, 227, 0.32)` | Live mic pulse halo & active floating glass border highlight |
+- **Brand Mark**: Adopts the official **Const Platform** geometric isometric arch mark (`const-logo-dark-transparent.png` for Dark Mode, `const-logo-light-transparent.png` for Light Mode, and `icon.ico` / `icon.png` for OS taskbar & app launchers), paired with the clean `constTL` wordmark.
+- **Provider Marks**: All 7 BYOK Cloud providers display official SVG brand logos from `thesvg.org`, stored locally in `packages/ui/src/assets/providers/` and `apps/mobile/assets/providers/` (`gemini`, `openai`, `grok`, `deepgram`, `openrouter`, `elevenlabs`, `custom`).
 
-### Dark Mode (Default for Studio / Video Overlay)
-| Token | Hex / Value | Usage |
-| :--- | :--- | :--- |
-| `--bg-canvas` | `#070708` | Main app canvas / scaffold background |
-| `--bg-surface-1` | `#0E1014` | Sidebar, cards, settings panels, history list |
-| `--bg-surface-2` | `#161922` | Elevated cards, popovers, dropdowns, active row |
-| `--bg-surface-3` | `#1F2430` | Hover state, secondary button fill |
-| `--border-subtle` | `#1E222D` | Dividers, hairline card strokes |
-| `--border-strong` | `#2E3446` | Focused inputs, active glass edge |
-| `--text-primary` | `#F5F7FA` | Translated captions (primary focus), headings |
-| `--text-secondary` | `#9BA3B4` | Source captions, metadata, timestamps |
-| `--text-muted` | `#636B7E` | Disabled states, placeholders, hints |
+---
 
-### Light Mode (Default for Daytime / Daylight Reading)
-| Token | Hex / Value | Usage |
-| :--- | :--- | :--- |
-| `--bg-canvas` | `#FFFFFF` | Main app canvas / scaffold background |
-| `--bg-surface-1` | `#F6F8FB` | Sidebar, cards, settings panels |
-| `--bg-surface-2` | `#EDF1F7` | Elevated containers, secondary buttons |
-| `--bg-surface-3` | `#E3E9F2` | Hover state, segmented control track |
-| `--border-subtle` | `#E6EAF0` | Dividers, hairline strokes |
-| `--border-strong` | `#CBD4E1` | Focused inputs, interactive edges |
-| `--text-primary` | `#0B0D12` | Translated captions (primary focus), headings |
-| `--text-secondary` | `#4E586B` | Source captions, metadata, timestamps |
-| `--text-muted` | `#8792A6` | Disabled states, placeholders |
+## 2. Color System (Const Design System Tokens)
+
+### Dark Mode (Primary — Studio Monochrome)
+| Role | Token | Hex / Value | Usage |
+| :--- | :--- | :--- | :--- |
+| **Canvas (Level 0)** | `--bg-canvas` | `#161616` | Main reading workbench & viewport canvas |
+| **Action Chip (Level 1)** | `--bg-chip` | `#1b1b1b` | Standalone pill controls & toolbar chips (`hover: #252528`) |
+| **Surface / Panel (Level 1)** | `--bg-surface-1` | `#222222` | Floating cards, settings panels, bottom control dock, headers |
+| **Sidebar / Field (Level 2)** | `--bg-surface-2` | `#2b2b2b` | Left Studio Sidebar (`224px`), input fields, secondary buttons (`hover: #383838`) |
+| **Interactive Hover (Level 3)** | `--bg-surface-3` | `#383838` | Hovered sidebar items, active segmented pills, hovered inputs |
+| **Hairline** | `--border-subtle` | `#383838` | Outer 1px boundary on floating cards, dialogs, and inputs only |
+| **Chip Hairline** | `--border-chip` | `#2e2e2e` | Subtle 1px boundary on standalone toolbar chips |
+| **Ink Bright** | `--text-bright` | `#ffffff` | Primary reading text, translated captions, active headings & nav items |
+| **Ink Primary** | `--text-primary` | `#d4d4d4` | Secondary interface chrome, sidebar labels, source captions, unhovered icons |
+| **Text Muted** | `--text-muted` | `#969696` | Timestamps, metadata, descriptions, keyboard hints |
+| **Text Faint** | `--text-faint` | `#5d5d5d` | Placeholders, disabled labels, inactive chevrons |
+| **Primary CTA Fill** | `--cta-bg` / `--cta-ink` | `#ffffff` / `#161616` | High-contrast monochrome primary action button (`hover: #e5e5e5`) |
+| **Signal Accent** | `--accent-primary` | `#0066ff` | Strictly reserved for live interpreting indicator, active switches, live mic level, focus highlights |
+
+### Light Mode (Studio Light)
+| Role | Token | Hex / Value | Usage |
+| :--- | :--- | :--- | :--- |
+| **Canvas (Level 0)** | `--bg-canvas` | `#f8f8f8` | Main reading workbench canvas |
+| **Action Chip (Level 1)** | `--bg-chip` | `#f4f4f6` | Toolbar pills & standalone action chips (`hover: #ebebf0`) |
+| **Surface / Panel (Level 1)** | `--bg-surface-1` | `#ffffff` | Floating cards, settings panels, bottom control dock |
+| **Sidebar / Field (Level 2)** | `--bg-surface-2` | `#ffffff` / `#f4f4f6` | Studio Sidebar (`#ffffff`), inputs & secondary buttons (`#f4f4f6`, `hover: #e5e5e8`) |
+| **Interactive Hover (Level 3)** | `--bg-surface-3` | `#e8e8ec` | Hovered sidebar items, active segmented buttons |
+| **Hairline** | `--border-subtle` | `#e2e2e4` | Outer 1px structural boundary on panels & inputs |
+| **Chip Hairline** | `--border-chip` | `#e5e5e8` | Subtle 1px boundary on toolbar pills |
+| **Ink Bright** | `--text-bright` | `#161616` | Primary reading text, translated captions, active headings |
+| **Ink Primary** | `--text-primary` | `#404040` | Secondary interface chrome, source captions, nav items |
+| **Text Muted** | `--text-muted` | `#737373` | Timestamps, descriptions, metadata |
+| **Text Faint** | `--text-faint` | `#a3a3a3` | Placeholders, disabled text |
+| **Primary CTA Fill** | `--cta-bg` / `--cta-ink` | `#161616` / `#ffffff` | Monochrome primary action button (`hover: #2b2b2b`) |
+| **Signal Accent** | `--accent-primary` | `#0066ff` | Live interpreting indicator, active switches, mic level |
 
 ### Semantic Status Colors
 | State | Dark Mode | Light Mode | Meaning |
 | :--- | :--- | :--- | :--- |
-| **Live / Recording** | `#EF4444` | `#DC2626` | Active microphone / live capture dot |
-| **Connected / Ready** | `#22C55E` | `#16A34A` | Local model ready / provider connected |
-| **Warning / Silence** | `#F59E0B` | `#D97706` | Mic muted / silence > 5s / slow network |
-| **Local Badge** | `#2F71E3` (soft tint) | `#2F71E3` (soft tint) | Running on-device (offline/private) |
-| **Cloud BYOK Badge** | `#8B5CF6` (soft tint) | `#7C3AED` (soft tint) | Running via user's BYOK cloud API |
+| **Live / Stop Action** | `#ef4444` | `#dc2626` | Active microphone stop CTA & recording pulse |
+| **Configured / Ready** | `#22c55e` | `#16a34a` | Provider key saved in OS Keychain / local pack verified |
+| **Warning / Silence** | `#f59e0b` | `#d97706` | Mic silence > 5s / connection warning |
 
 ---
 
-## 2. Typography & Bilingual Legibility
+## 3. Non-Negotiable Const Harness Rules
 
-Live captions must be scannable in under 200ms while someone is speaking or a video is playing.
-
-- **UI & Latin Sans**: `Inter` / `Plus Jakarta Sans` (Desktop/Web), `SF Pro` (iOS/macOS), `Roboto` / `Inter` (Android).
-- **Multilingual / CJK Fallback**: `Noto Sans` (SC / JP / KR / Arabic) so mixed-script captions (`ID`, `EN`, `JA`, `ZH`, `KO`) never jump baseline heights.
-- **Monospace (Timestamps, Latency, Logs)**: `JetBrains Mono` / `SF Mono` with `tabular-nums`.
-
-### Caption Hierarchy
-- **Translated Text (Primary)**: Larger, higher contrast (`--text-primary`), weight `500–600`, line-height `1.45`.
-- **Source Text (Secondary)**: Slightly smaller (`0.85x`), `--text-secondary`, weight `400`, positioned cleanly above or beside the translation.
-- **In-progress Draft Tokens**: Subtle opacity (`0.78`) transitioning smoothly to `1.0` on `*_done` finalization — zero layout jitter or aggressive reflow.
-
----
-
-## 3. Layout & Geometry
-
-- **Spacing Scale**: Strict 4px grid (`4, 8, 12, 16, 20, 24, 32, 48`).
-- **Corner Radii**:
-  - Cards & Panels: `16px` (Desktop), `20px` (Mobile)
-  - Inputs & Buttons: `10px–12px`
-  - Floating Control Pills / Docks: `9999px` (full capsule / superellipse)
-  - Subtitle Overlay Bars: `14px`
-- **Brand Logos (`thesvg.org`)**: All BYOK providers display official SVG brand marks stored locally in `packages/ui/src/assets/providers/` and `apps/mobile/assets/providers/` (`gemini.svg`, `openai.svg`, `grok.svg`, `deepgram.svg`, `openrouter.svg`, `elevenlabs.svg`, `custom.svg`).
-- **UI Delivery Phasing (ADR-007)**: First deliver clean **Luna Translator parity layouts** (Header Bar + Controls Card + `ORIGINAL` / `TRANSLATION` Caption Card + Action Footer + History & BYOK Settings) on both Desktop Tauri and Mobile Flutter using `#070708` Dark / `#FFFFFF` Light / `#2F71E3` Blue. **Liquid Glass (`liquid_glass_easy`)** on Flutter Mobile is deferred to the dedicated **UI Polish Phase** after core functionality is complete.
-  1. App opens straight into the **Live Interpreting Workspace** — no login wall.
-  2. Top compact bar shows: **Mode Switcher** (`Voice` · `Background Audio` · `Screen OCR` · `Conversation`), **Engine Pill** (`Local` / `BYOK` / `Hybrid`), and **Settings / Models** button.
-  3. If no API key or local model is configured yet, an unobtrusive inline chip offers **"Download Local Pack (1-Click)"** or **"Add BYOK API Key"**.
+1. **Zero Internal Divider Lines**: NEVER use `border-b`, `border-t`, `<hr />`, or `divide-y` inside headers, cards, toolbars, popovers, or transcript panels. Visual grouping is achieved exclusively via surface elevation (`#161616` → `#222222` → `#2b2b2b`) and whitespace.
+2. **Zero Drop Shadows**: Do NOT apply `box-shadow` / `drop-shadow` to internal panels, cards, or floating docks. Crisp `1px` hairlines (`#383838` / `#e2e2e4`) and tonal contrast define all edges.
+3. **Pure Sans-Serif (`Inter`)**: Use self-hosted `@fontsource/inter` across all UI chrome, buttons, pills, metadata, and timestamps. NEVER apply `font-mono` to UI badges, pills, buttons, or timestamps — use `font-variant-numeric: tabular-nums` instead. Reserve monospace strictly for literal endpoints/keys/code.
+4. **Mandatory Custom Scrollbars (`@radix-ui/react-scroll-area`)**: Never expose raw Windows/Chromium native scrollbars (`overflow-y: auto`). Wrap all scrollable regions in Radix `ScrollArea` with thin hover-revealed thumbs.
+5. **Zero Default Browser Focus Outlines**: Suppress default Chromium amber/yellow rings on dialogs and cards; show subtle neutral focus rings (`1px solid #969696` / `#737373`) strictly on `:focus-visible`.
+6. **Lucide Vector Icons Only (`lucide-react`)**: Never use raw emojis or ad-hoc Unicode arrows as UI icons. Empty states display clean `lucide-react` icons inside `16px`-rounded squircles (`#2b2b2b` fill + `#383838` hairline).
+7. **Impeccable Operate Craft Floor**:
+   - No eyebrows/kickers above headings.
+   - No nested cards inside cards.
+   - Comfortable reading measure (`65–75ch`) for live bilingual transcripts.
+   - Consistent button and input height/radius vocabulary (`8px` controls, `12px` inner blocks, `16px` floating panels/docks).
 
 ---
 
-## 4. Platform-Specific Visual Patterns
+## 4. Layout Architecture
 
-### A. Mobile (Flutter — iOS & Android) with Liquid Glass (`liquid_glass_easy`)
-Following Apple's optical separation between **Content Layer** and **Floating Control Layer**:
-- **Content Layer (Flat & Fast)**: Transcript streams, history lists, model manager cards, and settings sit on clean solid `#070708` (Dark) or `#FFFFFF` (Light) canvases. **Never wrap scrolling list items in refractive shaders.**
-- **Floating Control Layer (`liquid_glass_easy`)**:
-  - **Bottom Action Dock**: Floating superellipse glass capsule holding the **Primary Record / Stop button (`#2F71E3` / `#EF4444`)**, **TTS Mute/Speed**, and **Mode Switch**.
-  - **Floating Language Pill**: Top compact glass pill (`EN ⇄ ID`) with instant swap animation.
-  - **Face-to-Face Split Mode**: Top half rotated `180°` for the other speaker; shared glass divider pill in the center showing active speaker waveform and Auto-LID badge.
-- **Performance Guardrail**:
-  - Always place an opaque colored background (`#070708` / `#FFFFFF`) beneath `LiquidGlassView`.
-  - Provide **"Reduce Glass / Battery Saver"** in Settings (and auto-fallback on low-RAM devices or while running Local AI models on-device) that swaps refractive shaders for lightweight translucent surfaces (`rgba(14, 16, 20, 0.86)` + subtle border).
+### A. Desktop (Tauri v2 — Const Harness Shell)
+- **Left Studio Sidebar (`224px`, collapsible via `PanelLeft` icon)**:
+  - Surface `#2b2b2b` (Dark) / `#ffffff` (Light), zero harsh inner dividers.
+  - Brand lockup at top: official Const geometric mark + `constTL` title + collapse toggle.
+  - Primary navigation items (`Live Interpreting`, `Face-to-Face`, `History`, `Providers & Keys`, `Local Models`).
+  - Bottom utility footer: Audio Mute toggle (`M`) and Dark/Light theme switcher.
+- **Borderless Top Toolbar (`44px`, zero `border-b`)**:
+  - Compact `#1b1b1b` pill controls (`#2e2e2e` hairline) for Active Provider (with `thesvg.org` SVG), Input Mode (`Mic`, `Face-to-Face`, `System Audio`, `Screen OCR`), Microphone Device selector, and Live state signal dot (`#0066ff` / `#ef4444`).
+- **Reading Workbench (`#161616` Canvas + Radix `ScrollArea`)**:
+  - **Live Interpreting**: Calm, centered reading column with secondary `#d4d4d4` source text above crisp `#ffffff` (`20px–22px`, `line-height: 1.5`) translated captions (supporting up to 3 simultaneous target columns). Anchored bottom **Const Composer Dock** (`#222222` container, `16px` radius, `#383838` hairline) containing language pills, live mic level bar (`#0066ff`), primary Start/Stop button, Stream 16 kHz WAV button, and TTS speed stepper (`0.75x–1.5x`).
+  - **History**: Master-detail layout inside Radix `ScrollArea` — FTS5 search field (`#2b2b2b`), clean borderless session list, and right detail canvas with WAV track selector, `<audio>` player, click-to-seek timestamp rows, and `.SRT` / `.VTT` / `.TXT` export actions.
+  - **Providers & Settings**: Const Harness master-detail settings surface — left provider selector with `thesvg.org` logos + ready indicator; right borderless configuration panel (`#222222`) for OS Keychain API key, model, endpoint, voice, protocol, and glossary.
 
-### B. Desktop (Tauri v2 — Windows, macOS, Linux)
-- **Main Studio Window**: Clean 2-column layout (collapsible left rail: `Live`, `Background / Overlay`, `History`, `Models`, `Settings`; main canvas: live bilingual transcript + compact audio meter + bottom dock).
-- **Floating Subtitle Overlay Window (Always-on-Top)**:
-  - **Audio Caption Mode** *(for videos without subtitles, Zoom/Meet, streams)*:
-    - Frameless, transparent, draggable bar with customizable opacity (`60%–92%` on `#070708`), font size (`16px–36px`), bilingual vs translation-only toggle, and **Click-Through Lock** (hotkey e.g. `Ctrl+Shift+L` / `Cmd+Shift+L` so clicks pass straight to the video/game underneath).
-  - **Screen OCR Replace Mode** *(overwriting existing foreign subtitles on screen)*:
-    - User drags a dashed `#2F71E3` **Region Selector** over the video's subtitle area (or picks a target window).
-    - Once active, the dashed frame hides and `constTL` renders an **opaque or high-density frosted cover box (`rgba(7, 7, 8, 0.94)`)** directly over the detected subtitle bounding box so the original English/Japanese subtitle is cleanly hidden and replaced by crisp translated text — with zero flicker when the subtitle hasn't changed.
-    - Hovering over a tiny corner handle (or pressing hotkey) reveals quick controls: Pause, Re-select Region, Switch to Audio Mode, Opacity, Close.
+### B. Mobile (Flutter — iOS & Android)
+- Mirrors the exact Const Design System palette (`#161616` dark canvas, `#222222` panels, `#2b2b2b` inputs/pills, `#383838` hairlines, `#ffffff` reading ink, `#0066ff` live signal; `#f8f8f8` / `#ffffff` light mode) and official Const brand logo asset (`assets/brand/const-logo-*-transparent.png`).
+- **Liquid Glass (`liquid_glass_easy`) Policy (Deferred to UI Polish Phase)**: When enabled in the Mobile polish pass, apply exclusively to floating control chrome (record dock, language switcher, bottom pill) — never on scrolling transcript lists — with a "Reduce Glass / Battery Saver" fallback.
 
-### C. Local Model Manager ("Download & Play") UI
-- Present **3 clear preset cards** at the top before individual components:
-  1. **Lite Pack** *(~300–450 MB · CPU & Mobile friendly)*
-  2. **Balanced Pack** *(~1.2–1.8 GB · Recommended for most laptops)*
-  3. **Pro Pack** *(~3.5–4.5 GB · GPU accelerated / highest accuracy)*
-- Auto-highlight the hardware-recommended pack with a `#2F71E3` **"Recommended for your device"** pill.
-- Each download card displays: real-time progress bar (`#2F71E3`), downloaded/total MB, speed, ETA, Pause/Resume button, SHA-256 verified checkmark, and 1-click Delete.
+### C. Floating Overlays (Slices 2 & 3)
+- **Audio Caption Overlay**: Frameless, draggable `#161616` translucent capsule (`88%–94%` opacity, `1px solid #383838`) with crisp `#ffffff` captions and Click-Through Lock (`Ctrl/Cmd+Shift+L`).
+- **Screen OCR Replace Overlay**: `#0066ff` dashed region selector that transitions into a clean opaque `#161616` cover box over original foreign subtitles with zero flicker.
 
 ---
 
 ## 5. Accessibility & Motion
 
-- **Contrast**: Minimum WCAG AA (`4.5:1`) for all UI text; minimum `7:1` (AAA) for translated live captions in both `#070708` dark and `#FFFFFF` light modes.
-- **Motion**: Purposeful, snappy micro-interactions (`150–220ms`, `cubic-bezier(0.2, 0.8, 0.2, 1)`). Respect OS `prefers-reduced-motion` / Flutter `MediaQuery.disableAnimations`.
-- **Keyboard First (Desktop)**: Every live action has a shortcut (`Space` pause/resume, `M` mute TTS, `Ctrl/Cmd+Shift+S` toggle floating overlay, `Ctrl/Cmd+Shift+O` toggle OCR region capture, `Ctrl/Cmd+Shift+L` lock click-through).
+- **Contrast**: Minimum WCAG AA (`4.5:1`) for all interface controls; AAA (`>12:1`) for `#ffffff` translated captions on `#161616` dark canvas.
+- **Motion**: Crisp micro-interactions (`150–200ms`, `cubic-bezier(0.16, 1, 0.3, 1)`). Respect `prefers-reduced-motion` and Flutter `MediaQuery.disableAnimations`.
+- **Keyboard Shortcuts**: `M` toggles TTS mute; `Space` switches active speaker turn in Face-to-Face mode; `Esc` dismisses popovers.

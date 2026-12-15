@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Check, Clock, Download, Pencil, Search, Trash2, Volume2, X } from "lucide-react";
 import type {
   HistorySearchHit,
   HistorySessionDetail,
@@ -15,6 +16,7 @@ import {
   renameHistory,
   searchHistory,
 } from "../api";
+import { ScrollArea } from "./ScrollArea";
 
 function formatDuration(ms: number): string {
   const totalSec = Math.max(0, Math.floor(ms / 1000));
@@ -51,6 +53,8 @@ export function HistoryView() {
   const [audioKind, setAudioKind] = useState<string>("input");
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [activeSegId, setActiveSegId] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [renameDraft, setRenameDraft] = useState("");
   const [status, setStatus] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -107,6 +111,8 @@ export function HistoryView() {
     try {
       const loaded = await getHistoryDetail(sessionId);
       setDetail(loaded);
+      setRenaming(false);
+      setRenameDraft(loaded.summary.title);
       setAudioKind("input");
       setStatus(null);
       await loadAudioTrack(sessionId, "input");
@@ -137,11 +143,12 @@ export function HistoryView() {
     }
   }
 
-  async function handleRename() {
+  async function handleRenameSubmit() {
     if (!detail) return;
-    const next = window.prompt("Rename session", detail.summary.title);
-    if (!next || !next.trim()) return;
-    await renameHistory(detail.summary.id, next.trim());
+    const trimmed = renameDraft.trim();
+    if (!trimmed) return;
+    await renameHistory(detail.summary.id, trimmed);
+    setRenaming(false);
     await refresh();
     await openDetail(detail.summary.id);
   }
@@ -153,170 +160,257 @@ export function HistoryView() {
   }
 
   return (
-    <div className="history-layout">
-      <section className="luna-card history-list-panel">
-        <div className="section-head">
-          <h2>Saved Sessions (SQLite + FTS5)</h2>
+    <div className="split-stage">
+      {/* Left Session List */}
+      <section className="split-list-panel" aria-label="Saved sessions">
+        <div className="search-box">
+          <Search size={14} strokeWidth={1.75} className="search-box-icon" />
           <input
             type="search"
-            className="search-input"
+            className="const-input"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search captions (FTS5 keyword search)…"
+            placeholder="Search captions…"
+            aria-label="Search saved captions"
           />
         </div>
 
-        {query.trim() ? (
-          <div className="list-stack">
-            {hits.length === 0 ? (
-              <p className="muted">No matching segments found for &ldquo;{query}&rdquo;.</p>
-            ) : (
-              hits.map((hit) => (
-                <button
-                  key={hit.segmentId}
-                  type="button"
-                  className="history-row"
-                  onClick={() => void openDetail(hit.sessionId, hit.startMs)}
-                >
-                  <div className="row-between">
-                    <strong>{hit.sessionTitle}</strong>
-                    <span className="mono">{formatDuration(hit.startMs)}</span>
-                  </div>
-                  <p className="muted">{hit.sourceText}</p>
-                  <p className="accent-text">{hit.translationText}</p>
-                </button>
-              ))
-            )}
-          </div>
-        ) : (
-          <div className="list-stack">
-            {sessions.length === 0 ? (
-              <div className="empty-box">
-                <p>No saved interpreting sessions yet.</p>
-                <p className="muted">
-                  Completed interpreting sessions are automatically archived to SQLite with full-text
-                  search, WAV audio replay, and 1-click SRT / WebVTT / TXT export.
-                </p>
-              </div>
-            ) : (
-              sessions.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`history-row ${detail?.summary.id === s.id ? "selected" : ""}`}
-                  onClick={() => void openDetail(s.id)}
-                >
-                  <div className="row-between">
-                    <strong>{s.title}</strong>
-                    <span className="mono">{formatDuration(s.durationMs)}</span>
-                  </div>
-                  <div className="row-between meta-line">
-                    <span>
-                      {s.sourceLanguage.toUpperCase()} → {s.targetLanguages.join(", ").toUpperCase()} ·{" "}
-                      {s.providerId}
-                    </span>
-                    <span>{s.segmentCount} segments</span>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="luna-card history-detail-panel">
-        {detail ? (
-          <>
-            <div className="row-between">
-              <div>
-                <h2>{detail.summary.title}</h2>
-                <p className="muted">
-                  {detail.summary.sourceLanguage.toUpperCase()} →{" "}
-                  {detail.summary.targetLanguages.join(", ").toUpperCase()} ·{" "}
-                  {formatDuration(detail.summary.durationMs)}
-                </p>
-              </div>
-              <div className="row-center">
-                <button type="button" className="ghost-btn" onClick={() => void handleRename()}>
-                  Rename
-                </button>
-                <button
-                  type="button"
-                  className="ghost-btn danger"
-                  onClick={() => void handleDelete(detail.summary.id)}
-                >
-                  Delete
-                </button>
-              </div>
-            </div>
-
-            {/* Archived WAV Audio Replay Bar with Click-to-Seek */}
-            <div className="audio-replay-bar">
-              <select
-                value={audioKind}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setAudioKind(next);
-                  void loadAudioTrack(detail.summary.id, next);
-                }}
-              >
-                <option value="input">Original Input (input.wav)</option>
-                {detail.summary.targetLanguages.map((lang) => (
-                  <option key={lang} value={`output-${lang}`}>
-                    Translated Speech (output-{lang}.wav)
-                  </option>
-                ))}
-              </select>
-              {audioUrl ? (
-                <audio ref={audioRef} controls src={audioUrl} className="audio-el" />
+        <ScrollArea className="list-scroll">
+          {query.trim() ? (
+            <div className="list-items">
+              {hits.length === 0 ? (
+                <div className="studio-empty">
+                  <p>No matching captions for &ldquo;{query}&rdquo;.</p>
+                </div>
               ) : (
-                <span className="meta-line">No archived WAV track available for this selection.</span>
+                hits.map((hit) => (
+                  <button
+                    key={hit.segmentId}
+                    type="button"
+                    className="list-row"
+                    onClick={() => void openDetail(hit.sessionId, hit.startMs)}
+                  >
+                    <div className="list-row-top">
+                      <span className="list-row-title">{hit.sessionTitle}</span>
+                      <span className="list-row-time">{formatDuration(hit.startMs)}</span>
+                    </div>
+                    <p className="list-row-excerpt">{hit.sourceText}</p>
+                    <p className="list-row-translation">{hit.translationText}</p>
+                  </button>
+                ))
               )}
             </div>
-
-            <div className="export-bar">
-              <select
-                value={trackMode}
-                onChange={(e) => setTrackMode(e.target.value as SubtitleTrackMode)}
-              >
-                <option value="bilingual">Bilingual (Source + Translation)</option>
-                <option value="target_only">Translation Only</option>
-                <option value="source_only">Source Only</option>
-              </select>
-              <button type="button" className="ghost-btn" onClick={() => void handleExport("srt")}>
-                Export .SRT
-              </button>
-              <button type="button" className="ghost-btn" onClick={() => void handleExport("vtt")}>
-                Export .VTT
-              </button>
-              <button type="button" className="ghost-btn" onClick={() => void handleExport("txt")}>
-                Export .TXT
-              </button>
-            </div>
-
-            {status && <p className="notice">{status}</p>}
-
-            <div className="transcript-list">
-              {detail.segments.map((seg) => (
-                <button
-                  key={seg.id}
-                  type="button"
-                  className={`segment-item clickable ${activeSegId === seg.id ? "selected" : ""}`}
-                  onClick={() => seekTo(seg.startMs, seg.id)}
-                  title="Click to seek archived audio to this timestamp"
-                >
-                  <span className="mono muted">{formatDuration(seg.startMs)}</span>
-                  <div>
-                    <p className="muted">{seg.sourceText}</p>
-                    <p className="translation-line">{seg.translationText}</p>
+          ) : (
+            <div className="list-items">
+              {sessions.length === 0 ? (
+                <div className="studio-empty">
+                  <div className="studio-squircle" aria-hidden="true">
+                    <Clock size={20} strokeWidth={1.6} />
                   </div>
-                </button>
-              ))}
+                  <h2>No saved sessions</h2>
+                  <p>
+                    Completed interpreting sessions are archived automatically with WAV audio replay
+                    and subtitle export.
+                  </p>
+                </div>
+              ) : (
+                sessions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`list-row ${detail?.summary.id === s.id ? "selected" : ""}`}
+                    onClick={() => void openDetail(s.id)}
+                  >
+                    <div className="list-row-top">
+                      <span className="list-row-title">{s.title}</span>
+                      <span className="list-row-time">{formatDuration(s.durationMs)}</span>
+                    </div>
+                    <div className="list-row-meta">
+                      <span>
+                        {s.sourceLanguage.toUpperCase()} / {s.targetLanguages.join(", ").toUpperCase()}
+                      </span>
+                      <span>{s.segmentCount} lines</span>
+                    </div>
+                  </button>
+                ))
+              )}
             </div>
-          </>
+          )}
+        </ScrollArea>
+      </section>
+
+      {/* Right Detail Workbench */}
+      <section className="split-detail-panel" aria-label="Session transcript detail">
+        {detail ? (
+          <ScrollArea className="split-detail-scroll">
+            <div className="split-detail-inner">
+              <div className="detail-header">
+                {renaming ? (
+                  <div className="inline-rename-form">
+                    <input
+                      type="text"
+                      className="const-input"
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void handleRenameSubmit();
+                        if (e.key === "Escape") setRenaming(false);
+                      }}
+                      autoFocus
+                    />
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => void handleRenameSubmit()}
+                      aria-label="Save title"
+                    >
+                      <Check size={15} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => setRenaming(false)}
+                      aria-label="Cancel rename"
+                    >
+                      <X size={15} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <h2 className="detail-title">{detail.summary.title}</h2>
+                    <p className="detail-subtitle">
+                      {detail.summary.sourceLanguage.toUpperCase()} to{" "}
+                      {detail.summary.targetLanguages.join(", ").toUpperCase()} ·{" "}
+                      {formatDuration(detail.summary.durationMs)} · {detail.summary.providerId}
+                    </p>
+                  </div>
+                )}
+
+                {!renaming && (
+                  <div className="dock-actions-right">
+                    <button
+                      type="button"
+                      className="icon-btn"
+                      onClick={() => {
+                        setRenameDraft(detail.summary.title);
+                        setRenaming(true);
+                      }}
+                      title="Rename session"
+                      aria-label="Rename session"
+                    >
+                      <Pencil size={15} strokeWidth={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      onClick={() => void handleDelete(detail.summary.id)}
+                      title="Delete session"
+                      aria-label="Delete session"
+                    >
+                      <Trash2 size={15} strokeWidth={1.75} />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* WAV Audio Replay Strip */}
+              <div className="replay-strip">
+                <Volume2 size={15} strokeWidth={1.75} style={{ color: "var(--text-muted)" }} />
+                <select
+                  aria-label="Archived audio track"
+                  className="dock-select"
+                  value={audioKind}
+                  onChange={(e) => {
+                    const next = e.target.value;
+                    setAudioKind(next);
+                    void loadAudioTrack(detail.summary.id, next);
+                  }}
+                >
+                  <option value="input">Original Input (input.wav)</option>
+                  {detail.summary.targetLanguages.map((lang) => (
+                    <option key={lang} value={`output-${lang}`}>
+                      Translated ({lang.toUpperCase()})
+                    </option>
+                  ))}
+                </select>
+                {audioUrl ? (
+                  <audio ref={audioRef} controls src={audioUrl} className="replay-audio" />
+                ) : (
+                  <span className="field-hint">No archived WAV track for this selection.</span>
+                )}
+              </div>
+
+              {/* Export Bar */}
+              <div className="export-strip">
+                <select
+                  aria-label="Subtitle track mode"
+                  className="dock-select"
+                  value={trackMode}
+                  onChange={(e) => setTrackMode(e.target.value as SubtitleTrackMode)}
+                >
+                  <option value="bilingual">Bilingual</option>
+                  <option value="target_only">Translation Only</option>
+                  <option value="source_only">Source Only</option>
+                </select>
+                <button
+                  type="button"
+                  className="const-btn-secondary sm"
+                  onClick={() => void handleExport("srt")}
+                >
+                  <Download size={13} strokeWidth={1.75} />
+                  <span>SRT</span>
+                </button>
+                <button
+                  type="button"
+                  className="const-btn-secondary sm"
+                  onClick={() => void handleExport("vtt")}
+                >
+                  <Download size={13} strokeWidth={1.75} />
+                  <span>VTT</span>
+                </button>
+                <button
+                  type="button"
+                  className="const-btn-secondary sm"
+                  onClick={() => void handleExport("txt")}
+                >
+                  <Download size={13} strokeWidth={1.75} />
+                  <span>TXT</span>
+                </button>
+              </div>
+
+              {status && <div className="notice-bar">{status}</div>}
+
+              {/* Clickable Timestamp Transcript */}
+              <div className="segment-list">
+                {detail.segments.map((seg) => (
+                  <button
+                    key={seg.id}
+                    type="button"
+                    className={`segment-row ${activeSegId === seg.id ? "selected" : ""}`}
+                    onClick={() => seekTo(seg.startMs, seg.id)}
+                    title="Jump audio to timestamp"
+                  >
+                    <span className="segment-ts">{formatDuration(seg.startMs)}</span>
+                    <div className="segment-body">
+                      <p className="segment-source">{seg.sourceText}</p>
+                      <p className="segment-target">{seg.translationText}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </ScrollArea>
         ) : (
-          <div className="empty-box">
-            <p>Select a session to replay archived audio, click timestamps to seek, or export subtitles.</p>
+          <div className="live-reading-column centered-empty">
+            <div className="studio-empty">
+              <div className="studio-squircle" aria-hidden="true">
+                <Clock size={22} strokeWidth={1.6} />
+              </div>
+              <h2>Select a session</h2>
+              <p>
+                Replay archived audio, click any timestamp to seek, or export bilingual subtitles.
+              </p>
+            </div>
           </div>
         )}
       </section>

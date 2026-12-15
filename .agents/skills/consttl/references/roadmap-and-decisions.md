@@ -45,4 +45,11 @@
 
 ### ADR-007 (2026-12-15): Expanded BYOK Lineup with `thesvg.org` Brand Marks & Luna-Parity UI First
 - **BYOK Providers**: Support **Google Gemini**, **OpenAI**, **xAI Grok** (excluding Groq), **Deepgram**, **OpenRouter**, **ElevenLabs**, and **Custom Provider** (user-defined OpenAI-compatible URL/model/protocol), each displaying brand SVGs sourced from `https://thesvg.org/`.
-- **UI Phasing**: Match Luna Translator's proven clean layout first (Desktop & Mobile) with our `#070708` Dark / `#FFFFFF` Light / `#2F71E3` Accent Blue palette. Defer Flutter `liquid_glass_easy` refractive shaders to the dedicated UI Polish phase once core workflows work end-to-end.
+- **UI Phasing**: Deliver core interpreting workflows first, deferring Flutter `liquid_glass_easy` refractive shaders to the dedicated Mobile UI Polish phase.
+
+### ADR-008 (2026-12-15): Alignment with Const Design System (Const Harness) & Const Platform Brand Identity
+- **Context**: The initial Slice 1 UI felt cluttered and visually inconsistent with the rest of the Const Platform ecosystem.
+- **Decision**: Align `constTL` Desktop (`apps/desktop`) and Mobile (`apps/mobile`) directly with the **Const Design System** used in **Const Harness** (`D:\Code\Platform\const`):
+  - **Studio Monochrome Palette**: Dark `#161616` canvas, `#222222` panels/docks, `#2b2b2b` sidebar/inputs, `#383838` outer hairlines, `#ffffff` crisp reading ink, `#d4d4d4` chrome ink, `#969696` muted text; Light `#f8f8f8` canvas, `#ffffff` panels/sidebar, `#f4f4f6` fields, `#e2e2e4` hairlines, `#161616` ink; `#0066ff` strictly for live executing status, switches, and focus.
+  - **Structural Craft Rules**: Collapsible `224px` Studio Sidebar + borderless top toolbar + centered reading canvas + floating bottom Composer Dock; zero internal horizontal divider lines (`border-b`/`hr`/`divide-y`), zero drop shadows on panels, pure self-hosted `Inter` sans-serif (`tabular-nums`, no `font-mono` on UI chrome), Radix `ScrollArea` everywhere, Lucide vector icons only.
+  - **Brand Logo**: Replace placeholder dots/icons with the official **Const Platform** geometric mark (`const-logo-dark-transparent.png`, `const-logo-light-transparent.png`, `icon.ico`, `icon.png`).

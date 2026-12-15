@@ -1,58 +1,128 @@
-/* constTL Design System Tokens (synced with DESIGN.md) */
+/* constTL — Const Design System (Const Harness) Tokens */
 
 :root,
 [data-theme="dark"] {
-  --accent-primary: #2f71e3;
-  --accent-hover: #245ec7;
-  --accent-bright: #528bff;
-  --accent-soft: rgba(47, 113, 227, 0.14);
-  --accent-glow: rgba(47, 113, 227, 0.32);
+  color-scheme: dark;
 
-  --bg-canvas: #070708;
-  --bg-surface-1: #0e1014;
-  --bg-surface-2: #161922;
-  --bg-surface-3: #1f2430;
-  --border-subtle: #1e222d;
-  --border-strong: #2e3446;
+  /* Surface Elevation Hierarchy (Studio Monochrome) */
+  --bg-canvas: #161616;
+  --bg-chip: #1b1b1b;
+  --bg-chip-hover: #252528;
+  --bg-surface-1: #222222;
+  --bg-surface-2: #2b2b2b;
+  --bg-surface-3: #383838;
+  --bg-sidebar: #2b2b2b;
 
-  --text-primary: #f5f7fa;
-  --text-secondary: #9ba3b4;
-  --text-muted: #636b7e;
+  /* Structural Hairlines (outer bounds only — zero internal dividers) */
+  --border-subtle: #383838;
+  --border-chip: #2e2e2e;
+  --border-focus: #969696;
 
+  /* Typography & Ink */
+  --text-bright: #ffffff;
+  --text-primary: #d4d4d4;
+  --text-muted: #969696;
+  --text-faint: #5d5d5d;
+
+  /* Monochrome Primary CTA */
+  --cta-bg: #ffffff;
+  --cta-bg-hover: #e5e5e5;
+  --cta-ink: #161616;
+
+  /* Signal Accent (Live / Active Focus / Switches Only) */
+  --accent-primary: #0066ff;
+  --accent-soft: rgba(0, 102, 255, 0.14);
+  --accent-border: rgba(0, 102, 255, 0.36);
+
+  /* Semantic Status */
   --status-live: #ef4444;
+  --status-live-hover: #dc2626;
+  --status-live-soft: rgba(239, 68, 68, 0.14);
   --status-ready: #22c55e;
+  --status-ready-soft: rgba(34, 197, 94, 0.14);
   --status-warn: #f59e0b;
+  --status-warn-soft: rgba(245, 158, 11, 0.12);
 
-  --radius-card: 16px;
-  --radius-control: 10px;
+  /* Scrollbar Thumb */
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+
+  /* Selection */
+  --selection-bg: #d4d4d4;
+  --selection-ink: #161616;
+
+  /* Geometry */
+  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-control: 8px;
   --radius-pill: 9999px;
+  --sidebar-width: 224px;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans",
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 [data-theme="light"] {
-  --accent-primary: #2f71e3;
-  --accent-hover: #245ec7;
-  --accent-bright: #2f71e3;
-  --accent-soft: rgba(47, 113, 227, 0.12);
-  --accent-glow: rgba(47, 113, 227, 0.24);
+  color-scheme: light;
 
-  --bg-canvas: #ffffff;
-  --bg-surface-1: #f6f8fb;
-  --bg-surface-2: #edf1f7;
-  --bg-surface-3: #e3e9f2;
-  --border-subtle: #e6eaf0;
-  --border-strong: #cbd4e1;
+  --bg-canvas: #f8f8f8;
+  --bg-chip: #f4f4f6;
+  --bg-chip-hover: #ebebf0;
+  --bg-surface-1: #ffffff;
+  --bg-surface-2: #f4f4f6;
+  --bg-surface-3: #e8e8ec;
+  --bg-sidebar: #ffffff;
 
-  --text-primary: #0b0d12;
-  --text-secondary: #4e586b;
-  --text-muted: #8792a6;
+  --border-subtle: #e2e2e4;
+  --border-chip: #e5e5e8;
+  --border-focus: #737373;
+
+  --text-bright: #161616;
+  --text-primary: #404040;
+  --text-muted: #737373;
+  --text-faint: #a3a3a3;
+
+  --cta-bg: #161616;
+  --cta-bg-hover: #2b2b2b;
+  --cta-ink: #ffffff;
+
+  --accent-primary: #0066ff;
+  --accent-soft: rgba(0, 102, 255, 0.1);
+  --accent-border: rgba(0, 102, 255, 0.3);
 
   --status-live: #dc2626;
+  --status-live-hover: #b91c1c;
+  --status-live-soft: rgba(220, 38, 38, 0.1);
   --status-ready: #16a34a;
+  --status-ready-soft: rgba(22, 163, 74, 0.1);
   --status-warn: #d97706;
+  --status-warn-soft: rgba(217, 119, 6, 0.1);
+
+  --scroll-thumb: rgba(22, 22, 22, 0.16);
+  --scroll-thumb-hover: rgba(22, 22, 22, 0.28);
+
+  --selection-bg: #161616;
+  --selection-ink: #ffffff;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+*:focus {
+  outline: none;
+}
+
+:is(button, a, input, select, textarea, [tabindex="0"]):focus-visible {
+  outline: 1px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--selection-bg);
+  color: var(--selection-ink);
 }
 
 html,
@@ -61,9 +131,25 @@ body,
   margin: 0;
   padding: 0;
   height: 100%;
+  width: 100%;
+  overflow: hidden;
   background: var(--bg-canvas);
   color: var(--text-primary);
-  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
-    "Noto Sans", sans-serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  caret-color: var(--text-bright);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

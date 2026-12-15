@@ -49,11 +49,12 @@ We build **UI and Backend/Core in parallel per milestone**, never as disconnecte
 
 ## 4. Design System Enforcement
 
-Always follow [`DESIGN.md`](./DESIGN.md) when building any Desktop, Mobile, or Web UI:
-- **Dark Mode Canvas**: `#070708`
-- **Light Mode Canvas**: `#FFFFFF`
-- **Primary Brand Accent**: `#2F71E3`
-- **Mobile Liquid Glass (`liquid_glass_easy`)**: Apply **only** to floating control chrome (record dock, bottom navigation pill, language switcher, mini-player) — never on scrollable transcript list items. Always support a "Reduce Glass / Performance Mode" fallback.
+Always follow [`DESIGN.md`](./DESIGN.md), aligned with the **Const Design System (Const Harness)** studio monochrome language:
+- **Dark Mode Canvas**: `#161616` (Sidebar & Fields: `#2b2b2b`, Panels: `#222222`, Hairlines: `#383838`, Crisp Reading Ink: `#ffffff`)
+- **Light Mode Canvas**: `#f8f8f8` (Panels & Sidebar: `#ffffff`, Fields: `#f4f4f6`, Hairlines: `#e2e2e4`, Reading Ink: `#161616`)
+- **Signal Accent**: `#0066ff` (strictly for live interpreting indicators, active switches, mic meter, and active focus — never decorative noise)
+- **Strict Craft Rules**: Zero internal divider lines (`border-b`/`hr`/`divide-y`), zero drop shadows on panels, pure `Inter` sans-serif (`tabular-nums` for times/counts, no `font-mono` on UI chrome), Radix `ScrollArea` for all scrollable desktop panes, Lucide icons only, and official Const Platform geometric brand mark.
+- **Mobile Liquid Glass (`liquid_glass_easy`)**: Deferred to UI Polish phase; when applied, use **only** on floating control chrome (record dock, bottom navigation pill, language switcher) — never on scrollable transcript list items — with a "Reduce Glass / Performance Mode" fallback.
 
 ---
 

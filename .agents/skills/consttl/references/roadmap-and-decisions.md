@@ -1,0 +1,48 @@
+# constTL — Roadmap & Living Decisions Log
+
+> Keep this file updated chronologically whenever requirements, tech stack choices, or slice statuses change.
+
+## Current Milestone Status
+
+| Slice | Scope (Backend + UI Together) | Status |
+| :--- | :--- | :--- |
+| **Slice 0** | Cargo workspace (`consttl-core`, `consttl-providers`, `consttl-models`, `consttl-audio`, `consttl-ocr`, `consttl-server`, `consttl-ffi`) + Tauri v2 Desktop shell + Flutter Mobile shell (`liquid_glass_easy`) + theme & bridge setup (no Demo mode) | `Done (Scaffold Verified)` |
+| **Slice 1** | **Sub-Slice 1A Done** (OS Keychain, SQLite+FTS5, WAV, SRT/VTT/TXT export, 7 BYOK providers with `thesvg.org` logos, Luna-parity Desktop & Mobile UI) → Next: **1B** (Realtime adapters + Orchestrator) → **1C** (Mic/TTS + Face-to-Face + FRB) | `In Progress (1A Done)` |
+| **Slice 2** | Background System Audio Capture + Floating Bilingual Subtitles (Win WASAPI, Mac ScreenCaptureKit, Linux PipeWire, Android Overlay, iOS PiP) | `Planned` |
+| **Slice 3** | Real-Time Screen / Subtitle OCR Replace (Region selector + frame diff + local OCR + opaque cover box) | `Planned` |
+| **Slice 4** | Local "Download & Play" Model Manager (Lite/Balanced/Pro packs, resumable download, SHA-256, HW detect) + Local Pipeline + Hybrid Mix & Match | `Planned` |
+| **Slice 5** | Optional `consttl-server` (Axum), OBS `/overlay`, 1-to-N QR Broadcast Rooms, Share Links, and standalone Web App (`apps/web`) | `Planned` |
+
+---
+
+## Architecture Decision Records (ADR)
+
+### ADR-001 (2026-12-15): Rust Core + Tauri v2 Desktop/Web + Flutter Mobile
+- **Context**: Need 5 OS targets (Windows, macOS, Linux, iOS, Android) + Web later, with low-latency audio, system audio loopback, and embedded local AI models.
+- **Decision**: Migrate from Luna-Translator's Go backend to a shared **Rust** Cargo workspace (`consttl-*`). Build Desktop (and later Web via shared `packages/ui`) with **Tauri v2 (React/TS)**. Build Mobile (iOS & Android) with **Flutter** + `flutter_rust_bridge` + `liquid_glass_easy`.
+- **Rationale**: Single high-performance Rust core with zero GC pauses and clean native FFI; Tauri gives first-class desktop overlays + 90% UI reuse for Web; Flutter gives flagship mobile UX without maintaining separate Kotlin + Swift UI codebases.
+
+### ADR-002 (2026-12-15): Zero-Login Local-First Security Model
+- **Context**: Luna-Translator requires a workspace password login because it is web-server-first.
+- **Decision**: No login screen for local Desktop/Mobile usage. Store BYOK keys in OS Keychain/Keystore. Only enable PIN/one-time token auth when the user explicitly activates remote features (LAN server, OBS overlay, 1-to-N QR rooms).
+
+### ADR-003 (2026-12-15): Dual Mode (BYOK + Local "Download & Play") + Hybrid Pipeline
+- **Context**: Users want both zero-GPU BYOK cloud APIs and zero-setup offline local models without installing Python/Ollama/CUDA manually.
+- **Decision**: Embed ONNX/GGML runtimes directly in Rust with an in-app Model Manager offering preset packs (Lite / Balanced / Pro), resumable downloads, SHA-256 verification, and hardware recommendations. Support mixing local and cloud stages in Hybrid mode.
+
+### ADR-004 (2026-12-15): Background Audio Subtitles & Real-Time Screen OCR Replace
+- **Context**: Users want to watch foreign videos either without subtitles (generate live subtitles from audio) or with existing foreign subtitles (visually overwrite them with translated subtitles in real time).
+- **Decision**: Support two overlay pipelines sharing the same translator core:
+  1. **Audio Caption Overlay**: System audio capture → VAD/ASR/MT → translucent floating caption bar.
+  2. **Screen OCR Replace Overlay**: Region screen capture → fast pixel-delta check → local OCR → MT → opaque cover box directly over the original subtitle bounding box.
+- **Platform Note**: Fully supported on Windows/macOS/Linux and Android (non-DRM apps). On iOS, Apple's sandbox blocks arbitrary system-wide overlays, so background subtitles use ReplayKit Broadcast + Picture-in-Picture (PiP) canvas rendering.
+
+### ADR-005 (2026-12-15): Brand Visual Palette & Liquid Glass Policy
+- **Decision**: Dark mode `#070708`, Light mode `#FFFFFF`, Primary Accent Blue `#2F71E3`. On Flutter mobile, use `liquid_glass_easy` exclusively on floating control chrome (never on scrolling transcript items) with a "Reduce Glass" performance fallback.
+
+### ADR-006 (2026-12-15): No User-Facing Demo / Simulation Mode
+- **Decision**: Skip user-facing Demo/Simulation mode. Users configure BYOK Cloud keys or download a Local pack directly. Keep deterministic unit/integration test doubles strictly inside Rust/TS/Dart test suites.
+
+### ADR-007 (2026-12-15): Expanded BYOK Lineup with `thesvg.org` Brand Marks & Luna-Parity UI First
+- **BYOK Providers**: Support **Google Gemini**, **OpenAI**, **xAI Grok** (excluding Groq), **Deepgram**, **OpenRouter**, **ElevenLabs**, and **Custom Provider** (user-defined OpenAI-compatible URL/model/protocol), each displaying brand SVGs sourced from `https://thesvg.org/`.
+- **UI Phasing**: Match Luna Translator's proven clean layout first (Desktop & Mobile) with our `#070708` Dark / `#FFFFFF` Light / `#2F71E3` Accent Blue palette. Defer Flutter `liquid_glass_easy` refractive shaders to the dedicated UI Polish phase once core workflows work end-to-end.

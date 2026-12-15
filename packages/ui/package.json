@@ -1,0 +1,11 @@
+{
+  "name": "@consttl/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./src/tokens.css",
+    "./types": "./src/types.ts",
+    "./provider-logos": "./src/providerLogos.ts"
+  }
+}

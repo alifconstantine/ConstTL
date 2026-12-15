@@ -1,0 +1,11 @@
+{
+  "name": "consttl-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "desktop:dev": "pnpm --filter @consttl/desktop dev",
+    "desktop:build": "pnpm --filter @consttl/desktop build",
+    "desktop:typecheck": "pnpm --filter @consttl/desktop typecheck",
+    "desktop:tauri": "pnpm --filter @consttl/desktop tauri dev"
+  }
+}

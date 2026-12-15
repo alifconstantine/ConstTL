@@ -1,0 +1,133 @@
+{
+  "skills": {
+    "coding-guidelines": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "ba0a5f9bf6b89da76fee85bcc92d6dbd34c5e92098d0d8b6fd732ee198b09068",
+      "installMode": "copy",
+      "skillPath": "skills/coding-guidelines/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "domain-ml": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "83531c9a86d8863059f8d04fb73e68e5ec14c6cd83c254f31388aa86802c3827",
+      "installMode": "copy",
+      "skillPath": "skills/domain-ml/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "domain-web": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "c42407a385f5f3252ec917337b40cba1bf9802ddd38505dbafea8ab3641ecea2",
+      "installMode": "copy",
+      "skillPath": "skills/domain-web/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "m01-ownership": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "22986aee2b6f155cd1c48a89b7e2384e8884852ff5e17fd0002a9ac3f4f7ce7f",
+      "installMode": "copy",
+      "skillPath": "skills/m01-ownership/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "m06-error-handling": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "f0a50a2dc227718bfdb3c75aaf0fee45fe6bff834932ea4527222e58c987cf1c",
+      "installMode": "copy",
+      "skillPath": "skills/m06-error-handling/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "m07-concurrency": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "f4a7025464915bcd2549deacca49aed9761a6479e196ebfb77234d76a3941a89",
+      "installMode": "copy",
+      "skillPath": "skills/m07-concurrency/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    },
+    "tauri": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "2644087ad938580bfcd837b35ce15ed8007e3d8826f8b3dc2e70bbdbd608e8b9",
+      "installMode": "copy",
+      "skillPath": "skills/tauri/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-app-global-shortcut": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "9ec03828cc09742c414c45041125d1fe1e994f08eb4af6d3561436640d477233",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-app-global-shortcut/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-app-positioner": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "54aacaf0d09d899c52dd1fd882621abd5f2f6a1ef419a83ee3c388cb34210f08",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-app-positioner/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-app-system-tray": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "a30c4049116706d04138cf1274e454ca89434cdf8679d042ac18a6a2d45322ae",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-app-system-tray/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-concept": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "5bb94890a5ec673b31727b61d13f47f68d845255ee35bc5b458cd69e7fcf11bf",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-concept/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-config": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "26e6c66075ca6df4717285e957c4b253a16a7c53e8e9510094e997c40777779a",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-config/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-ipc": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "9a9c2d5003bbb4a0149d192719e5abad9703ee43681f79279459672683fdc307",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-ipc/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-security": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "f283f4baf9447b7d56ea73176a1a8cad36d688ea0ed5130b47a6837c2719cf9c",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-security/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "tauri-window": {
+      "commit": "77b57c4913873a0f8cab7db45116038dc18a27f0",
+      "computedHash": "0ee6b2891a4417cd4421c8ac0f7747761bd74be066fef7cf88188ed1b4a90596",
+      "installMode": "copy",
+      "skillPath": "skills/tauri-window/SKILL.md",
+      "source": "full-stack-skills/tauri-skills",
+      "sourceType": "github"
+    },
+    "unsafe-checker": {
+      "commit": "5c40d3ad785193231b7d0dbfb8e1eb447e5edd94",
+      "computedHash": "7a474d999350c2eb6ff0420502e4b78e0ac26b87b5328b4b1ff0824edd89cfcf",
+      "installMode": "copy",
+      "skillPath": "skills/unsafe-checker/SKILL.md",
+      "source": "actionbook/rust-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

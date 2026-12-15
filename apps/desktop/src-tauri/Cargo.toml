@@ -1,0 +1,21 @@
+[package]
+name = "consttl-desktop"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[lib]
+name = "consttl_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+consttl-core = { path = "../../../crates/consttl-core" }
+consttl-ffi = { path = "../../../crates/consttl-ffi" }
+consttl-models = { path = "../../../crates/consttl-models" }
+consttl-providers = { path = "../../../crates/consttl-providers" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }

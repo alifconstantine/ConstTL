@@ -1,0 +1,69 @@
+/* constTL Design System Tokens (synced with DESIGN.md) */
+
+:root,
+[data-theme="dark"] {
+  --accent-primary: #2f71e3;
+  --accent-hover: #245ec7;
+  --accent-bright: #528bff;
+  --accent-soft: rgba(47, 113, 227, 0.14);
+  --accent-glow: rgba(47, 113, 227, 0.32);
+
+  --bg-canvas: #070708;
+  --bg-surface-1: #0e1014;
+  --bg-surface-2: #161922;
+  --bg-surface-3: #1f2430;
+  --border-subtle: #1e222d;
+  --border-strong: #2e3446;
+
+  --text-primary: #f5f7fa;
+  --text-secondary: #9ba3b4;
+  --text-muted: #636b7e;
+
+  --status-live: #ef4444;
+  --status-ready: #22c55e;
+  --status-warn: #f59e0b;
+
+  --radius-card: 16px;
+  --radius-control: 10px;
+  --radius-pill: 9999px;
+}
+
+[data-theme="light"] {
+  --accent-primary: #2f71e3;
+  --accent-hover: #245ec7;
+  --accent-bright: #2f71e3;
+  --accent-soft: rgba(47, 113, 227, 0.12);
+  --accent-glow: rgba(47, 113, 227, 0.24);
+
+  --bg-canvas: #ffffff;
+  --bg-surface-1: #f6f8fb;
+  --bg-surface-2: #edf1f7;
+  --bg-surface-3: #e3e9f2;
+  --border-subtle: #e6eaf0;
+  --border-strong: #cbd4e1;
+
+  --text-primary: #0b0d12;
+  --text-secondary: #4e586b;
+  --text-muted: #8792a6;
+
+  --status-live: #dc2626;
+  --status-ready: #16a34a;
+  --status-warn: #d97706;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Noto Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

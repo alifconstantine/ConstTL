@@ -5,4 +5,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+consttl-core = { path = "../consttl-core" }
+cpal.workspace = true
 serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true

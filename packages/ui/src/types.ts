@@ -137,6 +137,13 @@ export type SessionState =
   | "finished"
   | "error";
 
+export interface AudioDeviceInfo {
+  id: string;
+  name: string;
+  kind: "microphone" | "system_audio_loopback" | "audio_output";
+  isDefault: boolean;
+}
+
 export interface StartLiveSessionInput {
   providerId: string;
   mode: TranslationMode;
@@ -144,6 +151,8 @@ export interface StartLiveSessionInput {
   targetLanguages: string[];
   enableTts: boolean;
   sessionTitle?: string | null;
+  deviceId?: string | null;
+  useMicrophone?: boolean;
 }
 
 export type CoreEvent =
@@ -159,6 +168,7 @@ export type CoreEvent =
       pcmBase64: string;
       durationMs: number;
     }
+  | { type: "mic_level"; rmsDbfs: number; level: number; silenceWarning: boolean }
   | { type: "state"; state: SessionState }
   | { type: "error"; code: string; message: string };
 

@@ -1,4 +1,5 @@
 import type {
+  AudioDeviceInfo,
   CoreEvent,
   ExportResult,
   HistorySearchHit,
@@ -290,6 +291,28 @@ export async function stopLiveSession(): Promise<void> {
 export async function cancelLiveSession(): Promise<void> {
   if (!isTauriRuntime()) return;
   await tauriInvoke<void>("cancel_live_session");
+}
+
+export async function listAudioDevices(): Promise<AudioDeviceInfo[]> {
+  if (!isTauriRuntime()) {
+    return [
+      {
+        id: "default-mic",
+        name: "Default System Microphone",
+        kind: "microphone",
+        isDefault: true,
+      },
+    ];
+  }
+  return tauriInvoke<AudioDeviceInfo[]>("list_audio_devices");
+}
+
+export async function readSessionAudioBase64(
+  sessionId: string,
+  kind: string
+): Promise<string | null> {
+  if (!isTauriRuntime()) return null;
+  return tauriInvoke<string | null>("read_session_audio_base64", { sessionId, kind });
 }
 
 export async function subscribeCoreEvents(

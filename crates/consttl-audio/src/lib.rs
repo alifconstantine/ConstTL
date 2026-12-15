@@ -1,17 +1,31 @@
-//! Platform-agnostic audio capture & playback abstractions.
-//!
-//! Backends implemented in subsequent slices:
-//! - Windows: WASAPI Loopback (system audio) + WASAPI mic (`cpal` / `windows-rs`)
-//! - macOS: ScreenCaptureKit (system audio) + CoreAudio mic
-//! - Linux: PipeWire / PulseAudio monitor + mic
+//! Cross-platform native audio capture, resampling to canonical `16 kHz` mono PCM16 LE,
+//! 20 ms frame assembly, and 5-second microphone silence detection.
+
+pub mod capture;
+pub mod dsp;
 
 use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+pub use capture::{list_audio_devices, start_mic_capture, MicCaptureHandle};
+pub use dsp::{FrameAssembler, LinearDownsampler, MicSilenceDetector, MicTelemetry};
+
+#[derive(Debug, Error)]
+pub enum AudioError {
+    #[error("no audio input device available")]
+    NoInputDevice,
+    #[error("audio device `{0}` not found")]
+    DeviceNotFound(String),
+    #[error("audio backend error: {0}")]
+    Backend(String),
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AudioSourceKind {
     Microphone,
     SystemAudioLoopback,
+    AudioOutput,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

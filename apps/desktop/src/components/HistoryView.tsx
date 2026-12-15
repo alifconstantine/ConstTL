@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type {
   HistorySearchHit,
   HistorySessionDetail,
@@ -11,6 +11,7 @@ import {
   exportHistorySubtitles,
   getHistoryDetail,
   listHistory,
+  readSessionAudioBase64,
   renameHistory,
   searchHistory,
 } from "../api";
@@ -34,13 +35,25 @@ function downloadText(content: string, filename: string, mimeType: string) {
   URL.revokeObjectURL(url);
 }
 
+function base64WavToObjectUrl(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+}
+
 export function HistoryView() {
   const [sessions, setSessions] = useState<HistorySessionSummary[]>([]);
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<HistorySearchHit[]>([]);
   const [detail, setDetail] = useState<HistorySessionDetail | null>(null);
   const [trackMode, setTrackMode] = useState<SubtitleTrackMode>("bilingual");
+  const [audioKind, setAudioKind] = useState<string>("input");
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [activeSegId, setActiveSegId] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   async function refresh() {
     try {
@@ -56,6 +69,12 @@ export function HistoryView() {
   }, []);
 
   useEffect(() => {
+    return () => {
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+    };
+  }, [audioUrl]);
+
+  useEffect(() => {
     const trimmed = query.trim();
     if (!trimmed) {
       setHits([]);
@@ -69,14 +88,42 @@ export function HistoryView() {
     return () => clearTimeout(timer);
   }, [query]);
 
-  async function openDetail(sessionId: string) {
+  async function loadAudioTrack(sessionId: string, kind: string) {
+    if (audioUrl) {
+      URL.revokeObjectURL(audioUrl);
+      setAudioUrl(null);
+    }
+    try {
+      const b64 = await readSessionAudioBase64(sessionId, kind);
+      if (b64) {
+        setAudioUrl(base64WavToObjectUrl(b64));
+      }
+    } catch {
+      setAudioUrl(null);
+    }
+  }
+
+  async function openDetail(sessionId: string, seekMs?: number) {
     try {
       const loaded = await getHistoryDetail(sessionId);
       setDetail(loaded);
+      setAudioKind("input");
       setStatus(null);
+      await loadAudioTrack(sessionId, "input");
+      if (typeof seekMs === "number") {
+        setTimeout(() => seekTo(seekMs), 120);
+      }
     } catch (err) {
       setStatus(`Could not load session: ${err instanceof Error ? err.message : String(err)}`);
     }
+  }
+
+  function seekTo(startMs: number, segId?: string) {
+    if (segId) setActiveSegId(segId);
+    const el = audioRef.current;
+    if (!el || !audioUrl) return;
+    el.currentTime = Math.max(0, startMs / 1000);
+    void el.play().catch(() => {});
   }
 
   async function handleExport(format: SubtitleFormat) {
@@ -129,7 +176,7 @@ export function HistoryView() {
                   key={hit.segmentId}
                   type="button"
                   className="history-row"
-                  onClick={() => void openDetail(hit.sessionId)}
+                  onClick={() => void openDetail(hit.sessionId, hit.startMs)}
                 >
                   <div className="row-between">
                     <strong>{hit.sessionTitle}</strong>
@@ -148,7 +195,7 @@ export function HistoryView() {
                 <p>No saved interpreting sessions yet.</p>
                 <p className="muted">
                   Completed interpreting sessions are automatically archived to SQLite with full-text
-                  search and 1-click SRT / WebVTT / TXT export.
+                  search, WAV audio replay, and 1-click SRT / WebVTT / TXT export.
                 </p>
               </div>
             ) : (
@@ -203,6 +250,30 @@ export function HistoryView() {
               </div>
             </div>
 
+            {/* Archived WAV Audio Replay Bar with Click-to-Seek */}
+            <div className="audio-replay-bar">
+              <select
+                value={audioKind}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setAudioKind(next);
+                  void loadAudioTrack(detail.summary.id, next);
+                }}
+              >
+                <option value="input">Original Input (input.wav)</option>
+                {detail.summary.targetLanguages.map((lang) => (
+                  <option key={lang} value={`output-${lang}`}>
+                    Translated Speech (output-{lang}.wav)
+                  </option>
+                ))}
+              </select>
+              {audioUrl ? (
+                <audio ref={audioRef} controls src={audioUrl} className="audio-el" />
+              ) : (
+                <span className="meta-line">No archived WAV track available for this selection.</span>
+              )}
+            </div>
+
             <div className="export-bar">
               <select
                 value={trackMode}
@@ -227,19 +298,25 @@ export function HistoryView() {
 
             <div className="transcript-list">
               {detail.segments.map((seg) => (
-                <article key={seg.id} className="segment-item">
+                <button
+                  key={seg.id}
+                  type="button"
+                  className={`segment-item clickable ${activeSegId === seg.id ? "selected" : ""}`}
+                  onClick={() => seekTo(seg.startMs, seg.id)}
+                  title="Click to seek archived audio to this timestamp"
+                >
                   <span className="mono muted">{formatDuration(seg.startMs)}</span>
                   <div>
                     <p className="muted">{seg.sourceText}</p>
                     <p className="translation-line">{seg.translationText}</p>
                   </div>
-                </article>
+                </button>
               ))}
             </div>
           </>
         ) : (
           <div className="empty-box">
-            <p>Select a session to inspect captions, search timestamps, or export subtitles.</p>
+            <p>Select a session to replay archived audio, click timestamps to seek, or export subtitles.</p>
           </div>
         )}
       </section>

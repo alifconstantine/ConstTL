@@ -5,6 +5,10 @@ use std::sync::Arc;
 
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
+use consttl_audio::{
+    list_audio_devices, start_mic_capture, AudioDeviceInfo, AudioError, MicCaptureHandle,
+    MicTelemetry,
+};
 use consttl_core::{
     export_subtitles, supported_languages, CoreEvent, EngineMode, HistoryError, HistorySearchHit,
     HistorySessionDetail, HistorySessionSummary, HistoryStore, InMemorySecretStore, LanguageSpec,
@@ -31,6 +35,8 @@ pub enum RuntimeError {
     Secret(#[from] SecretError),
     #[error("provider error: {0}")]
     Provider(#[from] ProviderError),
+    #[error("audio capture error: {0}")]
+    Audio(#[from] AudioError),
     #[error("serialization error: {0}")]
     Json(#[from] serde_json::Error),
     #[error("unknown provider `{0}`")]
@@ -73,6 +79,10 @@ pub struct StartLiveSessionInput {
     pub target_languages: Vec<String>,
     pub enable_tts: bool,
     pub session_title: Option<String>,
+    /// Optional OS microphone device ID; when `use_microphone` is true, native capture starts automatically.
+    pub device_id: Option<String>,
+    #[serde(default)]
+    pub use_microphone: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -83,12 +93,18 @@ pub struct ExportResult {
     pub content: String,
 }
 
+struct ActiveLiveSession {
+    orchestrator: OrchestratorSessionHandle,
+    mic: Option<MicCaptureHandle>,
+    forwarder: Option<tokio::task::JoinHandle<()>>,
+}
+
 /// Stateful local-first application runtime shared between Desktop Tauri and Mobile Flutter.
 pub struct AppRuntime {
     history: Arc<HistoryStore>,
     secrets: Arc<dyn SecretStore>,
     audio_archive_dir: Option<PathBuf>,
-    active_session: Mutex<Option<OrchestratorSessionHandle>>,
+    active_session: Mutex<Option<ActiveLiveSession>>,
 }
 
 impl AppRuntime {
@@ -316,6 +332,9 @@ impl AppRuntime {
         base_run_cfg.enable_tts = input.enable_tts;
         base_run_cfg.glossary = desc.settings.glossary.clone();
 
+        let use_mic = input.use_microphone;
+        let device_id = input.device_id.clone();
+
         let handle = start_orchestrator(StartOrchestratorArgs {
             session_cfg: SessionConfig {
                 session_id: String::new(),
@@ -330,15 +349,85 @@ impl AppRuntime {
             },
             base_run_cfg,
             provider,
-            event_sink,
+            event_sink: event_sink.clone(),
             history: Some(Arc::clone(&self.history)),
             audio_archive_dir: self.audio_archive_dir.clone(),
             session_title: input.session_title,
         })?;
 
         let session_id = handle.session_id.clone();
-        *active_guard = Some(handle);
+
+        let (mic, forwarder) = if use_mic {
+            let (pcm_tx, mut pcm_rx) = mpsc::channel::<Vec<u8>>(128);
+            let (level_tx, mut level_rx) = mpsc::channel::<MicTelemetry>(32);
+            let mic_handle = start_mic_capture(device_id, pcm_tx, Some(level_tx))?;
+            let audio_sink = handle.audio_sender();
+            let ev_sink = event_sink;
+            let fwd = tokio::spawn(async move {
+                loop {
+                    tokio::select! {
+                        pcm = pcm_rx.recv() => {
+                            let Some(frame) = pcm else { break };
+                            if audio_sink.send(frame).await.is_err() {
+                                break;
+                            }
+                        }
+                        lvl = level_rx.recv() => {
+                            if let Some(t) = lvl {
+                                let _ = ev_sink.try_send(CoreEvent::MicLevel {
+                                    rms_dbfs: t.rms_dbfs,
+                                    level: t.level,
+                                    silence_warning: t.silence_warning,
+                                });
+                            }
+                        }
+                    }
+                }
+            });
+            (Some(mic_handle), Some(fwd))
+        } else {
+            (None, None)
+        };
+
+        *active_guard = Some(ActiveLiveSession {
+            orchestrator: handle,
+            mic,
+            forwarder,
+        });
         Ok(session_id)
+    }
+
+    pub fn list_audio_devices(&self) -> Result<Vec<AudioDeviceInfo>, RuntimeError> {
+        Ok(list_audio_devices()?)
+    }
+
+    /// Read an archived session WAV track (`"input"` or `"output-<lang>"`) as Base64 for replay/seek.
+    pub fn read_session_audio_base64(
+        &self,
+        session_id: &str,
+        kind: &str,
+    ) -> Result<Option<String>, RuntimeError> {
+        let valid_kind = kind == "input"
+            || (kind.starts_with("output-")
+                && kind.len() <= 16
+                && kind[7..]
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || c == '-'));
+        let valid_id = session_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+        if !valid_kind || !valid_id {
+            return Ok(None);
+        }
+        let Some(ref dir) = self.audio_archive_dir else {
+            return Ok(None);
+        };
+        let path = dir.join(session_id).join(format!("{kind}.wav"));
+        match std::fs::read(&path) {
+            Ok(bytes) => Ok(Some(BASE64.encode(bytes))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(RuntimeError::History(HistoryError::Io(e))),
+        }
     }
 
     pub async fn push_live_audio_base64(&self, pcm_base64: &str) -> Result<(), RuntimeError> {
@@ -346,8 +435,8 @@ impl AppRuntime {
             .decode(pcm_base64.trim())
             .map_err(|_| RuntimeError::InvalidBase64)?;
         let guard = self.active_session.lock().await;
-        let handle = guard.as_ref().ok_or(RuntimeError::NoActiveSession)?;
-        handle.push_audio(bytes).await?;
+        let active = guard.as_ref().ok_or(RuntimeError::NoActiveSession)?;
+        active.orchestrator.push_audio(bytes).await?;
         Ok(())
     }
 
@@ -358,26 +447,41 @@ impl AppRuntime {
         realtime_pace: bool,
     ) -> Result<(), RuntimeError> {
         let guard = self.active_session.lock().await;
-        let handle = guard.as_ref().ok_or(RuntimeError::NoActiveSession)?;
-        handle.stream_wav_bytes(wav_bytes, realtime_pace).await?;
+        let active = guard.as_ref().ok_or(RuntimeError::NoActiveSession)?;
+        active
+            .orchestrator
+            .stream_wav_bytes(wav_bytes, realtime_pace)
+            .await?;
         Ok(())
     }
 
-    /// Gracefully stop the active live session (flushes 1.2s trailing silence & persists history).
+    /// Gracefully stop the active live session (stops mic first, then flushes 1.2s trailing silence & persists history).
     pub async fn stop_live_session(&self) -> Result<(), RuntimeError> {
-        let handle = {
+        let mut active = {
             let mut guard = self.active_session.lock().await;
             guard.take().ok_or(RuntimeError::NoActiveSession)?
         };
-        handle.stop().await?;
+        if let Some(mic) = active.mic.take() {
+            tokio::task::spawn_blocking(move || mic.stop()).await.ok();
+        }
+        if let Some(fwd) = active.forwarder.take() {
+            let _ = fwd.await;
+        }
+        active.orchestrator.stop().await?;
         Ok(())
     }
 
     /// Immediately cancel the active live session.
     pub async fn cancel_live_session(&self) -> Result<(), RuntimeError> {
         let mut guard = self.active_session.lock().await;
-        if let Some(handle) = guard.take() {
-            handle.cancel();
+        if let Some(mut active) = guard.take() {
+            if let Some(mic) = active.mic.take() {
+                tokio::task::spawn_blocking(move || mic.stop()).await.ok();
+            }
+            if let Some(fwd) = active.forwarder.take() {
+                fwd.abort();
+            }
+            active.orchestrator.cancel();
         }
         Ok(())
     }

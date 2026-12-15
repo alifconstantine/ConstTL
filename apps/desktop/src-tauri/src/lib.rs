@@ -1,5 +1,6 @@
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine;
+use consttl_audio::AudioDeviceInfo;
 use consttl_core::{
     CoreEvent, HistorySearchHit, HistorySessionDetail, HistorySessionSummary, SubtitleFormat,
     SubtitleTrackMode,
@@ -153,6 +154,22 @@ fn delete_history(runtime: State<'_, AppRuntime>, session_id: String) -> Result<
 }
 
 #[tauri::command]
+fn list_audio_devices(runtime: State<'_, AppRuntime>) -> Result<Vec<AudioDeviceInfo>, String> {
+    runtime.list_audio_devices().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn read_session_audio_base64(
+    runtime: State<'_, AppRuntime>,
+    session_id: String,
+    kind: String,
+) -> Result<Option<String>, String> {
+    runtime
+        .read_session_audio_base64(&session_id, &kind)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 fn export_history_subtitles(
     runtime: State<'_, AppRuntime>,
     session_id: String,
@@ -191,6 +208,8 @@ pub fn run() {
             get_history_detail,
             rename_history,
             delete_history,
+            list_audio_devices,
+            read_session_audio_base64,
             export_history_subtitles,
         ])
         .run(tauri::generate_context!())

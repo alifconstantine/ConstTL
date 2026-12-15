@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type {
+  AudioDeviceInfo,
   CoreEvent,
   ProviderDescriptor,
   SessionState,
@@ -9,6 +10,7 @@ import type {
 import {
   cancelLiveSession,
   getWorkspaceBootstrap,
+  listAudioDevices,
   startLiveSession,
   stopLiveSession,
   streamLiveWav,
@@ -20,12 +22,13 @@ import { SettingsView } from "./components/SettingsView";
 import { PcmStreamPlayer } from "./lib/pcmPlayer";
 
 type AppTab = "live" | "history" | "settings";
+type ConversationSide = "side_a" | "side_b";
 
 const CAPTURE_MODES: { id: TranslationMode; label: string }[] = [
   { id: "voice", label: "Mic" },
+  { id: "conversation", label: "Face-to-Face" },
   { id: "background_audio", label: "System Audio" },
   { id: "screen_ocr", label: "Screen OCR" },
-  { id: "conversation", label: "Face-to-Face" },
 ];
 
 const TTS_RATES = [0.75, 1.0, 1.25, 1.5];
@@ -44,16 +47,28 @@ export function App() {
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [tab, setTab] = useState<AppTab>("live");
   const [bootstrap, setBootstrap] = useState<WorkspaceBootstrap | null>(null);
+  const [audioDevices, setAudioDevices] = useState<AudioDeviceInfo[]>([]);
+  const [selectedMicId, setSelectedMicId] = useState<string>("");
   const [selectedProviderId, setSelectedProviderId] = useState<string>("gemini");
   const [settingsFocusProvider, setSettingsFocusProvider] = useState<string | undefined>(undefined);
   const [mode, setMode] = useState<TranslationMode>("voice");
+
+  // Solo mode languages
   const [sourceLang, setSourceLang] = useState<string>("auto");
   const [targetLangs, setTargetLangs] = useState<string[]>(["id"]);
+
+  // Face-to-Face any-to-any turn-taking languages
+  const [langA, setLangA] = useState<string>("id");
+  const [langB, setLangB] = useState<string>("en");
+  const [activeSide, setActiveSide] = useState<ConversationSide>("side_a");
+
   const [muted, setMuted] = useState(false);
   const [ttsRate, setTtsRate] = useState<number>(1.0);
 
-  // Live session streaming state
+  // Live session streaming & mic telemetry state
   const [sessionState, setSessionState] = useState<SessionState>("idle");
+  const [micLevel, setMicLevel] = useState<number>(0);
+  const [micSilenceWarning, setMicSilenceWarning] = useState<boolean>(false);
   const [sourceCommitted, setSourceCommitted] = useState<string[]>([]);
   const [sourceDraft, setSourceDraft] = useState<string>("");
   const [translationsCommitted, setTranslationsCommitted] = useState<Record<string, string[]>>({});
@@ -80,7 +95,7 @@ export function App() {
     playerRef.current?.setPlaybackRate(ttsRate);
   }, [ttsRate]);
 
-  // Luna-style keyboard shortcut: M toggles audio mute outside input fields
+  // Luna-style keyboard shortcuts: M mute/unmute, Space switches turn in Face-to-Face
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null;
@@ -88,16 +103,25 @@ export function App() {
       if (e.key.toLowerCase() === "m" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         setMuted((prev) => !prev);
       }
+      if (e.code === "Space" && mode === "conversation") {
+        e.preventDefault();
+        setActiveSide((prev) => (prev === "side_a" ? "side_b" : "side_a"));
+      }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     void getWorkspaceBootstrap().then((data) => {
       setBootstrap(data);
       const firstReady = data.providers.find((p) => p.configured);
       if (firstReady) setSelectedProviderId(firstReady.id);
+    });
+    void listAudioDevices().then((devices) => {
+      setAudioDevices(devices);
+      const defMic = devices.find((d) => d.kind === "microphone" && d.isDefault);
+      if (defMic) setSelectedMicId(defMic.id);
     });
   }, []);
 
@@ -107,6 +131,14 @@ export function App() {
       switch (ev.type) {
         case "state":
           setSessionState(ev.state);
+          if (ev.state === "finished" || ev.state === "idle" || ev.state === "error") {
+            setMicLevel(0);
+            setMicSilenceWarning(false);
+          }
+          break;
+        case "mic_level":
+          setMicLevel(ev.level);
+          setMicSilenceWarning(ev.silenceWarning);
           break;
         case "source_update":
           setSourceDraft(ev.text);
@@ -148,24 +180,63 @@ export function App() {
     setTranslationsCommitted({});
     setTranslationsDraft({});
     setAudioChunksCount(0);
+    setMicLevel(0);
+    setMicSilenceWarning(false);
     setLiveError(null);
     playerRef.current?.reset();
   }
 
-  async function handleStartSession() {
+  function effectiveLanguages(): { source: string; targets: string[] } {
+    if (mode === "conversation") {
+      return activeSide === "side_a"
+        ? { source: langA, targets: [langB] }
+        : { source: langB, targets: [langA] };
+    }
+    return { source: sourceLang, targets: targetLangs };
+  }
+
+  async function handleStartMicSession() {
     resetLiveTranscript();
     setSessionState("connecting");
+    const { source, targets } = effectiveLanguages();
     try {
       await startLiveSession({
         providerId: selectedProviderId,
         mode,
-        sourceLanguage: sourceLang,
-        targetLanguages: targetLangs,
+        sourceLanguage: source,
+        targetLanguages: targets,
         enableTts: !muted,
+        deviceId: selectedMicId || null,
+        useMicrophone: true,
       });
     } catch (err) {
       setSessionState("error");
       setLiveError(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  async function handleSwitchTurn() {
+    const nextSide: ConversationSide = activeSide === "side_a" ? "side_b" : "side_a";
+    setActiveSide(nextSide);
+    if (sessionState === "running") {
+      await stopLiveSession();
+      const source = nextSide === "side_a" ? langA : langB;
+      const target = nextSide === "side_a" ? langB : langA;
+      setSessionState("connecting");
+      try {
+        await startLiveSession({
+          providerId: selectedProviderId,
+          mode: "conversation",
+          sourceLanguage: source,
+          targetLanguages: [target],
+          enableTts: !muted,
+          deviceId: selectedMicId || null,
+          useMicrophone: true,
+        });
+      } catch (err) {
+        setSessionState("error");
+        setLiveError(err instanceof Error ? err.message : String(err));
+      }
     }
   }
 
@@ -182,6 +253,8 @@ export function App() {
   async function handleCancelSession() {
     await cancelLiveSession();
     playerRef.current?.reset();
+    setMicLevel(0);
+    setMicSilenceWarning(false);
     setSessionState("idle");
   }
 
@@ -191,16 +264,18 @@ export function App() {
     if (!file) return;
     resetLiveTranscript();
     setSessionState("connecting");
+    const { source, targets } = effectiveLanguages();
     try {
       const buf = await file.arrayBuffer();
       const wavBase64 = arrayBufferToBase64(buf);
       await startLiveSession({
         providerId: selectedProviderId,
         mode,
-        sourceLanguage: sourceLang,
-        targetLanguages: targetLangs,
+        sourceLanguage: source,
+        targetLanguages: targets,
         enableTts: !muted,
         sessionTitle: file.name.replace(/\.wav$/i, ""),
+        useMicrophone: false,
       });
       await streamLiveWav(wavBase64, true);
       await stopLiveSession();
@@ -241,16 +316,17 @@ export function App() {
   }
 
   const byokProviders = bootstrap.providers.filter((p) => p.engine === "byok");
+  const microphones = audioDevices.filter((d) => d.kind === "microphone");
   const activeProvider =
     byokProviders.find((p) => p.id === selectedProviderId) ?? byokProviders[0];
   const isBusy =
     sessionState === "connecting" ||
     sessionState === "running" ||
     sessionState === "draining";
+  const displayTargets = effectiveLanguages().targets;
 
   return (
     <div className="luna-shell">
-      {/* Header Bar — Luna Translator layout */}
       <header className="luna-header">
         <div className="header-left">
           <div className="row-center">
@@ -356,47 +432,134 @@ export function App() {
 
               <div className="control-row">
                 <label className="inline-select">
-                  <span className="field-label">Source</span>
+                  <span className="field-label">Microphone Device</span>
                   <select
-                    value={sourceLang}
+                    value={selectedMicId}
                     disabled={isBusy}
-                    onChange={(e) => setSourceLang(e.target.value)}
+                    onChange={(e) => setSelectedMicId(e.target.value)}
                   >
-                    <option value="auto">Auto Detect (Auto-LID)</option>
-                    {bootstrap.languages.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.name} ({l.nativeName})
+                    <option value="">System Default Microphone</option>
+                    {microphones.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} {d.isDefault ? "(Default)" : ""}
                       </option>
                     ))}
                   </select>
                 </label>
 
-                <div className="control-group grow">
-                  <span className="field-label">Target Languages (up to 3)</span>
-                  <div className="chip-row">
-                    {bootstrap.languages.slice(0, 8).map((l) => (
-                      <button
-                        key={l.code}
-                        type="button"
+                {mode === "conversation" ? (
+                  <div className="turn-bar grow">
+                    <label className="inline-select">
+                      <span className="field-label">Speaker A</span>
+                      <select
+                        value={langA}
                         disabled={isBusy}
-                        className={`lang-chip ${targetLangs.includes(l.code) ? "selected" : ""}`}
-                        onClick={() => toggleTargetLang(l.code)}
+                        onChange={(e) => setLangA(e.target.value)}
                       >
-                        {l.code.toUpperCase()} · {l.name}
-                      </button>
-                    ))}
+                        {bootstrap.languages.map((l) => (
+                          <option key={l.code} value={l.code}>
+                            {l.name} ({l.nativeName})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <button
+                      type="button"
+                      className="ghost-btn turn-switch-btn"
+                      onClick={() => void handleSwitchTurn()}
+                      title="Switch active speaker turn (Space)"
+                    >
+                      {activeSide === "side_a"
+                        ? `${langA.toUpperCase()} → ${langB.toUpperCase()} (Switch ⇄)`
+                        : `${langB.toUpperCase()} → ${langA.toUpperCase()} (Switch ⇄)`}
+                    </button>
+
+                    <label className="inline-select">
+                      <span className="field-label">Speaker B</span>
+                      <select
+                        value={langB}
+                        disabled={isBusy}
+                        onChange={(e) => setLangB(e.target.value)}
+                      >
+                        {bootstrap.languages.map((l) => (
+                          <option key={l.code} value={l.code}>
+                            {l.name} ({l.nativeName})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                ) : (
+                  <>
+                    <label className="inline-select">
+                      <span className="field-label">Source</span>
+                      <select
+                        value={sourceLang}
+                        disabled={isBusy}
+                        onChange={(e) => setSourceLang(e.target.value)}
+                      >
+                        <option value="auto">Auto Detect (Auto-LID)</option>
+                        {bootstrap.languages.map((l) => (
+                          <option key={l.code} value={l.code}>
+                            {l.name} ({l.nativeName})
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+
+                    <div className="control-group grow">
+                      <span className="field-label">Target Languages (up to 3)</span>
+                      <div className="chip-row">
+                        {bootstrap.languages.slice(0, 8).map((l) => (
+                          <button
+                            key={l.code}
+                            type="button"
+                            disabled={isBusy}
+                            className={`lang-chip ${targetLangs.includes(l.code) ? "selected" : ""}`}
+                            onClick={() => toggleTargetLang(l.code)}
+                          >
+                            {l.code.toUpperCase()} · {l.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Live Mic Level Meter */}
+              {isBusy && (
+                <div className="mic-meter-row">
+                  <span className="field-label">Mic Level</span>
+                  <div className="mic-meter-track">
+                    <div
+                      className="mic-meter-fill"
+                      style={{ width: `${Math.round(micLevel * 100)}%` }}
+                    />
                   </div>
                 </div>
-              </div>
+              )}
             </section>
+
+            {micSilenceWarning && (
+              <div className="warn-banner">
+                No microphone speech detected for 5 seconds — check your selected input device or OS
+                microphone mute switch.
+              </div>
+            )}
 
             {liveError && <div className="error-banner">{liveError}</div>}
 
-            {/* Luna Transcript Card (ORIGINAL / Divider / TRANSLATION) */}
+            {/* Luna Transcript Card */}
             <section className="luna-card transcript-card">
               <div className="caption-block">
                 <div className="row-between">
-                  <span className="caption-label">ORIGINAL</span>
+                  <span className="caption-label">
+                    {mode === "conversation"
+                      ? `ORIGINAL (${activeSide === "side_a" ? "SPEAKER A" : "SPEAKER B"})`
+                      : "ORIGINAL"}
+                  </span>
                   {audioChunksCount > 0 && (
                     <span className="meta-line">
                       TTS chunks: {audioChunksCount}
@@ -407,7 +570,7 @@ export function App() {
                 <p className="caption-source">
                   {sourceCommitted.length === 0 && !sourceDraft ? (
                     activeProvider?.configured ? (
-                      `Ready with ${activeProvider.displayName}. Start a session or stream a 16 kHz PCM16 WAV file.`
+                      `Ready with ${activeProvider.displayName}. Click Start Microphone or stream a 16 kHz PCM16 WAV file.`
                     ) : (
                       `Configure your ${activeProvider?.displayName ?? "provider"} API key in Providers & Settings to start live simultaneous interpreting.`
                     )
@@ -428,7 +591,7 @@ export function App() {
               <hr className="caption-divider" />
 
               <div className="target-columns">
-                {targetLangs.map((lang) => {
+                {displayTargets.map((lang) => {
                   const committed = translationsCommitted[lang] ?? [];
                   const draft = translationsDraft[lang] ?? "";
                   return (
@@ -482,9 +645,9 @@ export function App() {
                         <button
                           type="button"
                           className="primary-btn"
-                          onClick={() => void handleStartSession()}
+                          onClick={() => void handleStartMicSession()}
                         >
-                          Start Live Session
+                          Start Microphone
                         </button>
                         <button
                           type="button"

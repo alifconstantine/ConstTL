@@ -36,6 +36,11 @@ pub struct OrchestratorSessionHandle {
 }
 
 impl OrchestratorSessionHandle {
+    /// Clone the canonical PCM16 audio sender for background capture tasks.
+    pub fn audio_sender(&self) -> mpsc::Sender<Vec<u8>> {
+        self.audio_tx.clone()
+    }
+
     /// Push a canonical `16 kHz` mono PCM16 LE frame into the live session.
     pub async fn push_audio(&self, pcm16_le: Vec<u8>) -> Result<(), ProviderError> {
         self.audio_tx

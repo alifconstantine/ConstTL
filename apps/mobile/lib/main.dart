@@ -140,9 +140,13 @@ class LunaParityMobileShell extends StatefulWidget {
 
 class _LunaParityMobileShellState extends State<LunaParityMobileShell> {
   int _tabIndex = 0;
+  bool _faceToFace = false;
   String _providerId = 'gemini';
   String _sourceLang = 'auto';
   String _targetLang = 'id';
+  String _langA = 'id';
+  String _langB = 'en';
+  bool _sideATurn = true;
   bool _muted = false;
   final Set<String> _configuredProviders = <String>{};
 
@@ -245,6 +249,25 @@ class _LunaParityMobileShellState extends State<LunaParityMobileShell> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        const Text('Mode', style: TextStyle(fontWeight: FontWeight.w600)),
+        const SizedBox(height: 6),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment<bool>(
+              value: false,
+              icon: Icon(Icons.mic_rounded),
+              label: Text('Solo Mic'),
+            ),
+            ButtonSegment<bool>(
+              value: true,
+              icon: Icon(Icons.swap_horiz_rounded),
+              label: Text('Face-to-Face'),
+            ),
+          ],
+          selected: <bool>{_faceToFace},
+          onSelectionChanged: (s) => setState(() => _faceToFace = s.first),
+        ),
+        const SizedBox(height: 14),
         const Text('Provider', style: TextStyle(fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Wrap(
@@ -260,35 +283,99 @@ class _LunaParityMobileShellState extends State<LunaParityMobileShell> {
           }).toList(),
         ),
         const SizedBox(height: 14),
-        const Text('Source Language',
-            style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: kLanguages.map((code) {
-            return FilterChip(
-              label: Text(code == 'auto' ? 'Auto' : code.toUpperCase()),
-              selected: _sourceLang == code,
-              onSelected: (_) => setState(() => _sourceLang = code),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 14),
-        const Text('Target Language',
-            style: TextStyle(fontWeight: FontWeight.w600)),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: kLanguages.where((c) => c != 'auto').map((code) {
-            return FilterChip(
-              label: Text(code.toUpperCase()),
-              selected: _targetLang == code,
-              onSelected: (_) => setState(() => _targetLang = code),
-            );
-          }).toList(),
-        ),
+        if (_faceToFace) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Speaker A',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: _langA,
+                      items: kLanguages
+                          .where((c) => c != 'auto')
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c.toUpperCase()),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _langA = v);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _sideATurn = !_sideATurn),
+                  child: Text(
+                    _sideATurn
+                        ? '${_langA.toUpperCase()} → ${_langB.toUpperCase()}'
+                        : '${_langB.toUpperCase()} → ${_langA.toUpperCase()}',
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Speaker B',
+                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    DropdownButton<String>(
+                      isExpanded: true,
+                      value: _langB,
+                      items: kLanguages
+                          .where((c) => c != 'auto')
+                          .map((c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c.toUpperCase()),
+                              ))
+                          .toList(),
+                      onChanged: (v) {
+                        if (v != null) setState(() => _langB = v);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          const Text('Source Language',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: kLanguages.map((code) {
+              return FilterChip(
+                label: Text(code == 'auto' ? 'Auto' : code.toUpperCase()),
+                selected: _sourceLang == code,
+                onSelected: (_) => setState(() => _sourceLang = code),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 14),
+          const Text('Target Language',
+              style: TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: kLanguages.where((c) => c != 'auto').map((code) {
+              return FilterChip(
+                label: Text(code.toUpperCase()),
+                selected: _targetLang == code,
+                onSelected: (_) => setState(() => _targetLang = code),
+              );
+            }).toList(),
+          ),
+        ],
         const SizedBox(height: 16),
         // Luna-style two-part caption card (ORIGINAL / Divider / TRANSLATION)
         Card(

@@ -128,6 +128,13 @@ pub enum CoreEvent {
         frame_timestamp_ms: i64,
         items: Vec<OcrOverlayItem>,
     },
+    MicLevel {
+        #[serde(rename = "rmsDbfs")]
+        rms_dbfs: f32,
+        level: f32,
+        #[serde(rename = "silenceWarning")]
+        silence_warning: bool,
+    },
     State {
         state: SessionState,
     },

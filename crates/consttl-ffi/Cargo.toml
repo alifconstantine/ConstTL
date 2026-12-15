@@ -9,6 +9,7 @@ crate-type = ["rlib", "cdylib", "staticlib"]
 
 [dependencies]
 base64.workspace = true
+consttl-audio = { path = "../consttl-audio" }
 consttl-core = { path = "../consttl-core" }
 consttl-models = { path = "../consttl-models" }
 consttl-providers = { path = "../consttl-providers" }

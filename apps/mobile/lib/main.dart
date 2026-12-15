@@ -179,10 +179,10 @@ class _LunaParityMobileShellState extends State<LunaParityMobileShell> {
             ? ConstTlColors.darkSurface1
             : ConstTlColors.lightSurface1,
         elevation: 0,
-        title: Column(
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'constTL',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
